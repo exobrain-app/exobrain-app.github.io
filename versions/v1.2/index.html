@@ -2,9 +2,24 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover：不要给浏览器留出「安全区」白边，页面铺到屏幕物理边缘 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- 移动端浏览器用这枚色值画地址栏 / 状态栏底色，默认未声明时会用页面底色（曾是暖白） -->
+    <meta name="theme-color" content="#08090a" />
+    <!-- 声明整站为暗色：浏览器据此切换原生控件、滚动条与状态栏文字的明暗 -->
+    <meta name="color-scheme" content="dark" />
     <title>exoBrain — 高密度知识卡牌</title>
-    <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="256x256" href="%BASE_URL%favicon.png" />
+    <!-- 沉浸（全屏）能力：manifest 里 display=fullscreen，装到主屏幕后没有浏览器工具栏。
+         iPhone 上 Safari 不提供 DOM 全屏接口，这条路是 iPhone 唯一的全屏形态，
+         所以 apple-mobile-web-app-* 三枚必须齐：capable 允许独立窗口启动，
+         status-bar-style=black-translucent 让状态栏叠在页面上（页面自己让安全区）。 -->
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="exoBrain" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%icons/apple-touch-icon-180.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

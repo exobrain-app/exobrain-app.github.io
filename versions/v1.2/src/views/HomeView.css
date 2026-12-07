@@ -15,7 +15,9 @@
   --hb-ink-3: #5d6260;
   --hb-line: rgba(255, 255, 255, 0.075);
   position: relative;
+  /* 全屏 / 装到主屏后视口高度会变（地址栏收放、状态栏叠层），dvh 跟着可视区走 */
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   display: flex;
   background:
@@ -229,8 +231,8 @@
    在窄屏是信息卡下方的一条窄边，都能避开内容。 */
 .hv-copyright {
   position: absolute;
-  right: 32px;
-  bottom: 20px;
+  right: calc(32px + env(safe-area-inset-right, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   z-index: 5;
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
@@ -247,9 +249,11 @@
 
 .hv-topbar {
   position: absolute;
-  top: 24px;
-  left: 32px;
-  right: 32px;
+  /* 页面已按 viewport-fit=cover 铺到物理边缘：刘海屏 / 横屏缺口要把顶栏让进来，
+     env() 在无缺口的设备与桌面浏览器一律为 0，等于原来的 24px / 32px */
+  top: calc(24px + env(safe-area-inset-top, 0px));
+  left: calc(32px + env(safe-area-inset-left, 0px));
+  right: calc(32px + env(safe-area-inset-right, 0px));
   z-index: 4;
   display: flex;
   align-items: center;
@@ -751,7 +755,8 @@
   .hv-panel {
     width: 100%;
     height: 44%;
-    padding: 0 18px;
+    /* 全面屏的底部横条会压住面板下沿，把安全区让出来（非全面屏为 0） */
+    padding: 0 18px env(safe-area-inset-bottom, 0px);
     justify-content: center;
   }
 

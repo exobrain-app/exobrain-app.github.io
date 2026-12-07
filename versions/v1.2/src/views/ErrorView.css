@@ -1,0 +1,208 @@
+/* 异常状态页（404 / 500）
+ *
+ * 视觉不另起配方：.hv 容器已提供全部底层（近黑渐变 / 经纬网格 / 胶片颗粒 /
+ * 暗角 / 单色变量 / 字体），MoonArt 提供月面，.hv-topbar / .hv-hud / .hv-copyright
+ * 提供顶栏与 HUD。这个文件只做两件事：
+ *
+ *   1) 月面从右缘镜像到左缘（首页「左轮盘 + 右月面」，异常页「左月面 + 右说明」）
+ *   2) 说明板从 flex 流首位推到右缘；错误码换成巨型数字
+ *
+ * 所有覆盖都带 .ev 前缀（特异性 0,2,0），确保压过 HomeView.css 里的媒体查询规则
+ * ——那里也是 0,1,0，靠 import 顺序赢太脆，直接提高特异性更稳。
+ */
+
+/* ---- 布局：月面镜像到左缘，说明板靠右 ---- */
+
+/* 首页的月面靠右 -19vw，是因为左边有轮盘顶住它，只露 35% 的弧面。
+ * 异常页左侧没有轮盘，最初照抄这个裁切比例把圆盘推到 -24vw —— 结果露出来的是
+ * 月面右半边的「暗面」，受光面全在视口外，读起来像一团灰影，整页重心全压在右侧说明板上。
+ *
+ * 现在改成「露三之二」：只吃掉左缘一小条，让受光面与晨昏线都进画面，暗面一侧
+ * 再用 mask 往夜色里化开（screen 混合下纯黑本来就不出现，mask 是给亮部兜底，
+ * 避免大屏上暗面边缘出现硬切线）。
+ *
+ * 宽度用 min(92vh, 56vw) 双约束：贴高度的机器（1440×900）由 vh 主导，与首页同比例；
+ * 矮而宽的机器（1920×800）不会顶到说明板；窄而高的（1024×1400）由 vw 收住。
+ */
+.ev .hv-moon {
+  left: -9vw;
+  right: auto;
+  bottom: -3vh;
+  width: min(92vh, 56vw);
+  opacity: 0.95;
+  -webkit-mask-image: linear-gradient(90deg, #000 0 74%, rgba(0, 0, 0, 0.55) 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0 74%, rgba(0, 0, 0, 0.55) 90%, transparent 100%);
+}
+
+/* 裸露的月面没有毛玻璃板遮挡，首页 1.14 的提亮在这里会抢走 404 的注意力 */
+.ev .hv-moon-img {
+  filter: contrast(1.06) brightness(1);
+}
+
+/* 月面 HUD 准线跟着裁切走：0.9 的透明度在放大后的圆盘上会变成一道亮划线 */
+.ev .hv-moon-hud {
+  opacity: 0.7;
+}
+
+/* 说明板右对齐到 6vw 处：首页那块板左侧是轮盘、右侧是月面，靠内 7vw 是对的；
+   异常页左侧只剩月面，板若也贴内线会在右边留一条 16% 的空带，整页重心左倾 */
+.ev .hv-panel {
+  margin-left: auto;
+  align-items: flex-end;
+  padding-right: 6vw;
+}
+
+/* ---- 说明板内容 ---- */
+
+/* 错误码：比学科名更大更硬（这是整页唯一的视觉主角） */
+.ev .ev-code {
+  font-size: clamp(84px, 9.4vw, 148px);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  margin-bottom: 14px;
+}
+
+.ev .ev-title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.85),
+    0 0 22px rgba(0, 0, 0, 0.7);
+}
+
+/* 说明文案：异常页比首页简介更需要一口气读完，放宽到 34ch 并留足与按钮的距离 */
+.ev .hv-panel-intro {
+  max-width: 34ch;
+  margin-bottom: 30px;
+}
+
+/* 顶栏那行等宽小字在首页是压着纯黑底的（--hb-ink-3 才够看）；
+   异常页月面就在顶栏背后，灰字会被亮部吞掉，补一层暗晕把人拉出来 */
+.ev .hv-brand-meta {
+  color: rgba(255, 255, 255, 0.52);
+  text-shadow:
+    0 1px 8px rgba(0, 0, 0, 0.9),
+    0 0 16px rgba(0, 0, 0, 0.75);
+}
+
+/* ---- 窄屏：上下叠（与首页同一档），月面挪到上半空处 ---- */
+
+@media (max-width: 920px) {
+  /* 并排改成上下后，月亮再放左缘会跟说明板挤在同一个纵列；
+     top 留 6vh 让月面从顶栏底线之下开始，别把 logo 后面那行小字衬成一片亮雾 */
+  .ev .hv-moon {
+    left: -18vw;
+    right: auto;
+    top: 6vh;
+    bottom: auto;
+    width: min(56vh, 84vw);
+    opacity: 0.55;
+  }
+
+  /* 首页这一档有「轮盘 52% + 信息栏 48%」两项自然把卡片压到下半；
+     异常页只剩说明板一项，不加 margin-top:auto 会直接顶在最上面，
+     和顶栏 logo 叠在一起。 */
+  .ev .hv-panel {
+    margin-left: 0;
+    margin-top: auto;
+    margin-bottom: 6vh;
+    /* 桌面档的 align-items:flex-end / padding-right:6vw 在这里没有意义
+       （板是 flex 流的唯一一项，靠右等于不居中），恢复成居中 */
+    align-items: center;
+    padding-right: 32px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* 手机档用完 panel 的 44% 高度后只剩 40px 余量，再留 6vh 外边距会把板压扁 */
+  .ev .hv-panel {
+    margin-bottom: 0;
+    padding: 0 18px 44px;
+  }
+
+  /* 手机上 84px 的「404」会把说明板顶出 44% 的高度 */
+  .ev .ev-code {
+    font-size: clamp(62px, 19vw, 92px);
+    margin-bottom: 8px;
+  }
+
+  .ev .ev-title {
+    font-size: 17px;
+    margin-bottom: 8px;
+  }
+
+  .ev .hv-panel-intro {
+    margin-bottom: 14px;
+  }
+}
+
+/* ---- 矮横屏（手机横放 / 很宽的短窗口）----
+ *
+ * 这一档高度只有 360~520px，上下叠的竖版根本放不下：说明板本身就有 250~290px，
+ * 加上外边距会直接顶出视口（实测 740×360 时板底 403 > 360，按钮被 .hv 的 overflow 裁掉）；
+ * 同时平板档的 min(56vh, 84vw) 在矮窗里缩成 200px 宽，推 -18vw 后只剩 60px 细条，
+ * 又回到「只看到暗面」的老问题。
+ *
+ * 所以退回「左月面 + 右说明」的横排，并把板内字号压一档换高度。
+ * 放在最后：700~767px 会同时命中手机档，同特异性靠顺序覆盖。
+ */
+@media (max-height: 560px) and (min-width: 700px) {
+  /* 首页 ≤920 那档把 .hv 改成 column、panel 定成 48% 高（HomeView.css 里的规则）；
+     矮窗里必须掰回横排，否则板高只有 187px，内容直接上下溢出 */
+  .ev.hv {
+    flex-direction: row;
+  }
+
+  .ev .hv-moon {
+    left: -8vw;
+    right: auto;
+    top: auto;
+    bottom: -8vh;
+    width: min(104vh, 52vw);
+    opacity: 0.86;
+  }
+
+  .ev .hv-panel {
+    width: 42%;
+    height: 100%;
+    margin: 0 0 0 auto;
+    padding: 0 5vw 0 0;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  /* 窄屏档里底板是 `margin: 0 auto`（左右 auto 会盖掉 align-items 的对齐意图），
+     这里必须整条清零，靠 panel 的 flex-end 贴右 */
+  .ev .hv-plate {
+    min-width: 300px;
+    margin: 0;
+    padding: 18px 22px 20px;
+  }
+
+  .ev .ev-code {
+    font-size: clamp(48px, 9.5vw, 76px);
+    margin-bottom: 6px;
+  }
+
+  .ev .ev-title {
+    font-size: 15.5px;
+    margin-bottom: 6px;
+  }
+
+  .ev .hv-panel-intro {
+    max-width: 30ch;
+    margin-bottom: 14px;
+    /* 矮窗里一行只有 30 来个字，默认断行会留下「…存在 / 过。」这种两字孤行 */
+    text-wrap: pretty;
+  }
+
+  /* 顶栏那行等宽小字在这一档正好压在月面亮部的上缘，暗晕也压不住，直接收掉 */
+  .ev .hv-brand-meta {
+    display: none;
+  }
+}
+

@@ -6,6 +6,7 @@
   --mv-hair: rgba(243, 247, 244, 0.09);
   position: relative;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   /* IT-010 单色化：绿光团 → 中性灰光团，底色与初始页同为近黑单色 */
   background:
@@ -1758,7 +1759,9 @@
     z-index: 2;
     display: flex;
     flex-direction: column;
-    padding: 58px 0 0;
+    /* 底部 44px 留给常驻的「全屏」按钮（styles/immersive.css），
+       否则列表滚到底时右侧那一列 › 箭头会被按钮压住 */
+    padding: 58px 0 calc(44px + env(safe-area-inset-bottom, 0px));
   }
 
   /* 身份块：球 + 编号 / 学科名 / 英文名 / 规模。
@@ -2188,7 +2191,9 @@
   }
 
   .mv-copyright {
-    right: 16px;
+    /* 右下角让给常驻的「全屏」按钮，落款挪到左下（与首页窄屏一致） */
+    left: 16px;
+    right: auto;
     bottom: calc(10px + env(safe-area-inset-bottom));
     font-size: 8.5px;
     letter-spacing: 0.1em;

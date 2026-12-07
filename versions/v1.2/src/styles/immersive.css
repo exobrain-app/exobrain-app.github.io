@@ -1,0 +1,163 @@
+/* 全屏（沉浸）控制：发丝线小按钮 + 说明板。
+ * 与 HUD 同一套语言：直角、1px 发丝线、等宽小字、无彩度。 */
+
+.im-btn {
+  position: fixed;
+  /* 桌面右下在版权上方；手机版权已挪到左下，落回 18px */
+  right: calc(20px + env(safe-area-inset-right, 0px));
+  bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 0;
+  background: rgba(8, 9, 10, 0.42);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  backdrop-filter: blur(12px) saturate(120%);
+  color: rgba(255, 255, 255, 0.6);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  /* 入场压到首屏动画之后，别抢轮盘和标题的出现顺序 */
+  animation: im-in 0.5s ease 1.1s both;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.im-btn svg {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+.im-btn:hover {
+  color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(12, 13, 14, 0.6);
+}
+
+.im-btn.is-on {
+  color: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+@keyframes im-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 说明板 ---------- */
+
+.im-sheet {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  z-index: 61;
+  width: min(300px, calc(100vw - 32px));
+  padding: 14px 16px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 11, 12, 0.92);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  backdrop-filter: blur(22px) saturate(120%);
+  color: rgba(255, 255, 255, 0.78);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.7;
+  animation: im-in 0.26s ease both;
+}
+
+.im-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.im-sheet-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.im-sheet-close {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.im-sheet-close:hover {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.im-sheet p {
+  margin: 0 0 8px;
+}
+
+.im-sheet-alt {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.im-sheet ol {
+  margin: 0 0 10px;
+  padding-left: 15px;
+}
+
+.im-sheet li {
+  margin-bottom: 3px;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.im-sheet-ok {
+  display: block;
+  width: 100%;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.8);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.im-sheet-ok:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+@media (max-width: 767px) {
+  .im-btn {
+    /* 与左下的版权同一基线（版权 bottom 10px）；手机详情页留了 44px 的底部空带，不会压到列表 */
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    height: 24px;
+    padding: 0 7px;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+  }
+
+  .im-sheet {
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+}

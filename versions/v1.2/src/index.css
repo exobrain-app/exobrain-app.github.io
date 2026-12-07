@@ -4,16 +4,25 @@
    留着只会让人以为还存在一套可切换的亮色皮肤。 */
 
 :root {
-  --paper: #f4f3f1;
-  --ink: #14120f;
+  /* 整站只有暗色一套（首页 / 脑图 / 博物馆 / 异常页都是近黑底），
+     color-scheme 跟着声明成 dark：浏览器据此把原生滚动条、表单控件、
+     以及移动端状态栏文字切成暗色档，不再按亮色去画 */
+  color-scheme: dark;
+
+  /* 页面底色：必须跟 .hv / .mv 的底色一致。
+     移动端浏览器把「状态栏区域」和「底部浮动地址栏背后」用页面底色去填，
+     留成亮色就会出现上下两条白边（旧版 --paper 是暖白 #f4f3f1） */
+  --shell: #08090a;
+  --shell-ink: #f4f5f3;
+
+  /* 脑图 `.mono` 的关闭键与底部提示仍引用这两个中性灰（MindView.css 1370/1387），
+     不要跟 --paper 一起删 —— 值保持原样，避免改色 */
   --ink-2: #6f6a63;
   --ink-3: #a09a91;
 
   /* 标题用中等偏粗无衬线（Noto Sans SC 600 → 系统 PingFang/HarmonyOS 兜底） */
   --font-ui: 'Inter', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
   --font-display: 'Inter', 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', system-ui, sans-serif;
-
-  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -22,18 +31,21 @@ html, body, #root {
   margin: 0;
   padding: 0;
   height: 100%;
+  background: var(--shell);
 }
 
 body {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--shell);
+  color: var(--shell-ink);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* 三个视图都是单屏满幅布局，滚动交给视图内部的容器 */
   overflow: hidden;
+  /* 下拉回弹时别再露出上层白底（iOS 会把 body 底色拉出来） */
+  overscroll-behavior: none;
 }
 
 ::selection {
-  background: rgba(20, 18, 15, 0.12);
+  background: rgba(244, 245, 243, 0.16);
 }
