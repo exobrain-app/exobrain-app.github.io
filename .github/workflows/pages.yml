@@ -43,11 +43,12 @@ jobs:
         with:
           enablement: true
 
-      # 站点挂在 https://<owner>.github.io/<repo>/ 子路径下，资源前缀必须跟着仓库名走
+      # 用户站（仓库名 <user>.github.io）挂在根路径 `/`；项目站挂在 /<repo>/ 子路径
+      # 仓库名以 .github.io 结尾时一律用根路径，否则资产前缀会指到别的站点根下
       - name: Build
         working-directory: versions/v1.2
         env:
-          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_BASE: ${{ endsWith(github.event.repository.name, '.github.io') && '/' || format('/{0}/', github.event.repository.name) }}
         run: pnpm build
 
       - uses: actions/upload-pages-artifact@v3

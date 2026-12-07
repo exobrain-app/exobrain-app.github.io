@@ -5,7 +5,7 @@
 
 当前唯一在用的版本是 `versions/v1.2`（1435 卡 / 17 学科 / 轮盘 + 脑图 + 博物馆三个视图）。
 
-**线上地址：https://exobrain01.github.io/exobrain-site/**
+**线上地址：https://exobrain-app.github.io/**
 
 ## 部署（GitHub Pages）
 
@@ -18,11 +18,12 @@ push main → .github/workflows/pages.yml
 ```
 
 - 构建环境：pnpm `11.7.0`（与本地 `node_modules/.modules.yaml` 一致）/ Node `22`
-- 站点挂在 `/<repo>/` 子路径下，所以构建时注入 `VITE_BASE=/<repo>/`；
+- 仓库名是 `exobrain-app.github.io`（用户站），站点挂在**根路径** `/`，所以 `VITE_BASE=/`；
   `vite.config.ts` 读这个值设 `base`，源码里引用 public 资源一律走 `import.meta.env.BASE_URL`
   （写死 `/moon.jpg` 这类绝对路径在 Pages 上必 404）
+- 如果换回普通项目仓库（`/<repo>/` 子路径），workflow 会自动按仓库名注入前缀，无需手改
 - 路由是 `HashRouter`，深链天然不需要 404 回退页
-- 想在本地复现线上构建：`cd versions/v1.2 && VITE_BASE=/exobrain-site/ pnpm build`
+- 想在本地复现线上构建：`cd versions/v1.2 && VITE_BASE=/ pnpm build`
 
 ```
 exoBrain/                      ← 容器根：只放版本目录 + 文档 + 工具 + 归档
