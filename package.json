@@ -1,0 +1,14 @@
+{
+  "name": "exobrain-container",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "容器级入口：把 dev/build/preview 转发到最新版本目录（versions/vX.Y）",
+  "scripts": {
+    "dev": "node scripts/run.mjs dev",
+    "build": "node scripts/run.mjs build",
+    "preview": "node scripts/run.mjs preview",
+    "versions": "node scripts/run.mjs versions",
+    "new": "bash scripts/new-version.sh"
+  }
+}

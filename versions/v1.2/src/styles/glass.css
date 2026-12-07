@@ -1,0 +1,48 @@
+/* 毛玻璃材质层（2026-11-24，按 ref.png 的 frosting 语言统一）
+ *
+ * 参考图特征提炼：
+ *  1) 乳白渐变面：左上偏亮 → 中部最薄 → 底缘再回一点点反光
+ *  2) 重模糊：blur 30~40px + saturate 150%+，把背后的形状糊成一片奶雾
+ *  3) 几乎看不见边框：只用 1px 白 8~12% 的环 + 顶部 1px 高光做"边缘光"
+ *  4) 极软的投影：宽、淡、无硬边（不要 0 2px 4px 那种贴地阴影）
+ *  5) 顶部一抹白色光晕（light bloom），像光在玻璃上凝住
+ *
+ * 用法：面 = background: var(--g-bloom), var(--g-fill)
+ *       边 = box-shadow: var(--g-rim), var(--g-shadow)
+ *       模糊 = backdrop-filter: var(--g-blur)
+ */
+
+:root {
+  --g-blur: blur(38px) saturate(160%);
+  --g-blur-md: blur(26px) saturate(150%);
+  --g-blur-sm: blur(18px) saturate(145%);
+
+  /* 乳白渐变面 */
+  --g-fill: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.172) 0%,
+    rgba(255, 255, 255, 0.09) 40%,
+    rgba(255, 255, 255, 0.05) 72%,
+    rgba(255, 255, 255, 0.104) 100%
+  );
+
+  /* 顶部光晕 */
+  --g-bloom: radial-gradient(96% 52% at 28% -16%, rgba(255, 255, 255, 0.25), transparent 64%);
+
+  /* 边缘光 + 投影 */
+  --g-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.085),
+    inset 0 -18px 26px -22px rgba(255, 255, 255, 0.16);
+  --g-shadow: 0 30px 68px -30px rgba(0, 0, 0, 0.72), 0 10px 26px -20px rgba(0, 0, 0, 0.55);
+  --g-shadow-sm: 0 14px 30px -18px rgba(0, 0, 0, 0.68);
+
+  /* 低强度玻璃（内嵌小块：徽章 / 信息框 / 代码 chip） */
+  --g-fill-soft: linear-gradient(160deg, rgba(255, 255, 255, 0.105), rgba(255, 255, 255, 0.045));
+  --g-rim-soft: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
+
+  /* 玻璃内部的云雾纹（低频噪声，只用极低不透明度）：
+     贴在玻璃面上冒充"霜层厚度不均"，比整块纯色面更耐看。
+     注意别放到页面背景上 —— 那会把整页糊成一锅灰雾。 */
+  --g-cloud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='1100'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='1100' height='1100' filter='url(%23c)' opacity='0.1'/%3E%3C/svg%3E");
+}

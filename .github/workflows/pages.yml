@@ -1,0 +1,65 @@
+name: Deploy to GitHub Pages
+
+# 只在 main 上构建部署；手动也能触发一次（改完设置想立刻重发时用）
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Pages 部署需要的最小权限：读仓库、发 Pages、签发 OIDC
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只跑一条部署；连推两次时后一次接管（不取消正在跑的发布，否则 Pages 会锁住）
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          # 与本机锁定的一致：v1.2/node_modules/.modules.yaml 记的是 pnpm@11.7.0
+          version: 11.7.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: versions/v1.2/pnpm-lock.yaml
+
+      - name: Install
+        working-directory: versions/v1.2
+        run: pnpm install --frozen-lockfile
+
+      # enablement: true = 若仓库还没开 Pages，这一步用 GITHUB_TOKEN 自己开（无需手动点设置）
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      # 站点挂在 https://<owner>.github.io/<repo>/ 子路径下，资源前缀必须跟着仓库名走
+      - name: Build
+        working-directory: versions/v1.2
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+        run: pnpm build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: versions/v1.2/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

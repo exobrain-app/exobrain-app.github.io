@@ -1,0 +1,803 @@
+/* ============================================================
+   博物馆视图（MUSEUM）—— 首页之上的一层「库房」
+   ------------------------------------------------------------
+   进入方式：首页右上角「博物馆视图」按钮。不换路由，原地盖一层。
+
+   视觉纪律（与首页同一套，不加新语言）：
+     · 近黑底 / 极淡经纬网格 / 双层胶片颗粒 —— 直接复用 .hv 的背景层，
+       本层自己不铺底色，只把轮盘与信息栏淡出、月面压到最暗
+     · 直角 + 1px 发丝边，没有圆角卡片、没有彩色填充
+     · 等宽小字承担全部元信息（编号 / 计数 / 分区读数）
+     · 唯一的彩色来自详情卡片自己的学科色竖轨
+
+   版式：
+     · 左 30%：筛选列（原轮盘槽位几何 + 一格「全部学科」）
+     · 右 70%：分区墙面（分区标题吸顶 + 瓦片平铺，原生滚动）
+     · 详情卡片沿用 .mv-panel（components/CardPanel），位置不动，
+       只在其打开时给整层墙面盖一张失焦遮罩
+   ============================================================ */
+
+/* ---- 首页右上角：进入 / 退出博物馆的开关 ----
+   语言照抄 `.hv-enter`（近黑玻璃 + 55% 白描边 + hover 反白），
+   尺寸压到 10.5px 等宽小字：它是 HUD 上的一个控件，不是主行动按钮。 */
+.hv-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hv-museum {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 2px;
+  background: rgba(8, 9, 10, 0.42);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -26px rgba(0, 0, 0, 0.9);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.24s ease,
+    color 0.24s ease,
+    border-color 0.24s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hv-museum svg {
+  flex: none;
+  opacity: 0.9;
+}
+
+.hv-museum:hover {
+  background: #f4f5f3;
+  border-color: #f4f5f3;
+  color: #08090a;
+  transform: translateY(-1px);
+}
+
+.hv-museum:active {
+  transform: translateY(0);
+}
+
+/* 已在博物馆：描边提亮一档、点阵图标反白，读作「按下去了」 */
+.hv-museum.is-on {
+  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.hv-museum.is-on:hover {
+  background: #f4f5f3;
+  border-color: #f4f5f3;
+  color: #08090a;
+}
+
+/* 手机：顶栏要同时放下 logo、规模读数与这个按钮 ——
+   5 个字的标签会把读数挤成两行（"学科"掉到下一行）。按钮收一档、读数锁单行；
+   再窄（360 及以下）让读数自己截断成省略号，别顶穿按钮。 */
+@media (max-width: 767px) {
+  .hv-museum {
+    gap: 7px;
+    padding: 8px 10px;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+  }
+
+  .hv-brand {
+    min-width: 0;
+  }
+
+  .hv-brand-meta {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/* 420 及以下：读数截成「1435 卡牌 / 17…」比不显示更难看 ——
+   反正卡片数在下方信息板的 `111 CARDS` 里，这里直接收掉。 */
+@media (max-width: 420px) {
+  .hv-brand-meta {
+    display: none;
+  }
+}
+
+/* ---- 进入博物馆时首页让位 ----
+   轮盘、信息栏淡出（保留节点，退出时反向淡入，槽位状态不丢）；
+   月面保留但压到最暗 —— 它是这一层的"环境光"，压到 0.22 后瓦片文字才站得住。 */
+.hv-stage,
+.hv-panel {
+  transition: opacity 0.34s ease;
+}
+
+.hv.is-museum .hv-stage,
+.hv.is-museum .hv-panel,
+.hv.is-museum .hv-hint,
+.hv.is-museum .hv-focus-line {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 月面压到最暗：它是这一层的"环境光"。必须 animation: none ——
+   `.hv-moon` 自带 `hv-moon-in ... both` 入场动画，动画里的 opacity 会压过普通声明，
+   只写 opacity 的话这块月亮依旧全亮，右侧三列瓦片的字全被吃掉。 */
+.hv.is-museum .hv-moon {
+  animation: none;
+  opacity: 0.2;
+  filter: blur(1.5px) brightness(0.85);
+  transition: opacity 0.6s ease, filter 0.6s ease;
+}
+
+.hv.is-museum .hv-hud {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* 顶栏要能点（里面有退出按钮），提到博物馆层之上 */
+.hv.is-museum .hv-topbar {
+  z-index: 40;
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+.hv.is-museum .hv-copyright {
+  z-index: 40;
+  opacity: 0.35;
+}
+
+/* ============================================================
+   博物馆层本体
+   ============================================================ */
+
+.mu {
+  --mv-ink: #f4f5f3;
+  --mv-ink-2: #9aa1a3;
+  --mv-hair: rgba(255, 255, 255, 0.085);
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  color: var(--mv-ink);
+  font-family: var(--font-ui);
+  user-select: none;
+  animation: mu-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mu-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 胶片颗粒：压在墙面上、详情卡片之下（和脑图页同一条层次纪律） */
+.mu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.16' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23m)' opacity='0.08'/%3E%3C/svg%3E");
+}
+
+/* 暗角：把墙面收到中间，边缘不散（首页那层暗角在博物馆下面，够不着这里） */
+.mu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(88% 76% at 58% 46%, transparent 46%, rgba(0, 0, 0, 0.5) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, transparent 16%, transparent 84%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+.mu-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100%;
+  /* 失焦是**这一层自己的 filter**，不是遮罩的 backdrop-filter：
+     实测 backdrop-filter 只糊出一层浅浅的软边（大字号仍能读出来），
+     而 filter 是整层重栅格化，14px 下 14px 的瓦片标题会彻底化开。
+     代价是开卡那一下要多做一次离屏模糊 —— 静态、单次，可以接受。 */
+  transition: filter 0.42s ease;
+}
+
+.mu.is-card .mu-body {
+  /* 9px / .66：字必须糊掉，但墙面还要读得出是墙面 ——
+     14px + .52 会把整层压成一块黑，那是"内容消失"不是"失焦" */
+  filter: blur(9px) brightness(0.66) saturate(94%);
+}
+
+/* ---- 左：筛选列（原轮盘的槽位几何） ---- */
+
+.mu-rail {
+  position: relative;
+  flex: 0 0 27%;
+  height: 100%;
+  touch-action: none;
+}
+
+.mu-rail-label {
+  position: absolute;
+  left: 34px;
+  top: 88px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.34);
+  pointer-events: none;
+}
+
+.mu-rail-label b {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.mu-rail-label i {
+  width: 16px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* 条目：与 `.hv-item` 同一套（左侧三角 = 当前位置、方框 = 序列起点） */
+.mu-rail-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px 8px 0;
+  border: 0;
+  background: none;
+  color: rgba(244, 245, 243, 0.62);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  will-change: transform, opacity;
+  transition: color 0.25s ease;
+}
+
+.mu-rail-item:hover {
+  color: #fff;
+}
+
+.mu-rail-item.is-active {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, 0.5),
+    0 0 26px rgba(255, 255, 255, 0.28);
+}
+
+.mu-rail-dot {
+  width: 9px;
+  height: 12px;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.72));
+}
+
+.mu-rail-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* 起点标示（IT-044 同款）：8px 方框 + 1.2px 芯 + 10% 白底 —— 纯描边读成噪点 */
+.mu-rail-item.is-origin::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-sizing: border-box;
+  background-color: rgba(255, 255, 255, 0.1);
+  background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.92) 0 1.2px, transparent 1.6px);
+  pointer-events: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.mu-rail-item.is-origin.is-active::before {
+  border-color: #fff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.38);
+}
+
+/* ---- 右：标题 + 墙面 ---- */
+
+.mu-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 84px;
+}
+
+.mu-head {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 6px 40px 16px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.mu-head-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.mu-head-eyebrow b {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.mu-head-eyebrow i {
+  width: 16px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.mu-head-name {
+  margin: 9px 0 0;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-shadow: 0 0 34px rgba(255, 255, 255, 0.12);
+}
+
+.mu-head-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.38);
+  white-space: nowrap;
+}
+
+.mu-head-count b {
+  font-weight: 500;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  font-variant-numeric: tabular-nums;
+}
+
+.mu-head-count i {
+  width: 14px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ---- 墙面 ---- */
+
+.mu-wall {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 40px 96px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.mu-wall::-webkit-scrollbar {
+  width: 4px;
+}
+
+.mu-wall::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.mu-wall::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 分区入场：按分区错峰（不按瓦片 —— 1435 条各自延迟会变成一场雪崩） */
+.mu-sec {
+  animation: mu-sec-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--si, 0) * 28ms);
+}
+
+@keyframes mu-sec-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 分区标题吸顶：墙面标本馆的分区牌 —— 滚到哪都知道自己在看哪个学科/分类 */
+.mu-sec-h {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  padding: 22px 2px 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.085);
+  background: linear-gradient(
+    180deg,
+    rgba(7, 8, 9, 0.94) 0%,
+    rgba(7, 8, 9, 0.82) 62%,
+    rgba(7, 8, 9, 0) 100%
+  );
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.mu-sec-name {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+.mu-sec-en {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.32);
+}
+
+.mu-sec-h i {
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03));
+}
+
+.mu-sec-h b {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+.mu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 9px;
+  padding-top: 12px;
+}
+
+/* ---- 瓦片 ----
+   无填充玻璃、无圆角、无图标：一块标本人造石。层级靠 1px 发丝边与明度，
+   悬停时才升起来 —— 1435 块同时发光就没有"墙"了。 */
+.mu-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 94px;
+  padding: 12px 13px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.028);
+  color: rgba(244, 245, 243, 0.9);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.22s ease,
+    background 0.22s ease,
+    color 0.22s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease;
+}
+
+.mu-tile:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.055);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px -22px rgba(0, 0, 0, 0.95);
+}
+
+.mu-tile:focus-visible {
+  outline: 1px solid rgba(255, 255, 255, 0.5);
+  outline-offset: 1px;
+}
+
+.mu-tile.is-selected {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.mu-tile-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.4);
+  transition: color 0.22s ease;
+}
+
+.mu-tile:hover .mu-tile-code {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.mu-tile-title {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  /* 标题上限 14 字：两行封顶，第三行必须是省略号（瓦片等高才好读成墙） */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.mu-tile-meta {
+  margin-top: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.46);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- 失焦遮罩：卡片滑入时墙面整体糊掉 ----
+   用 backdrop-filter 而不是给 .mu-wall 加 filter：前者只糊一张全屏图，
+   后者会把 1435 个瓦片各糊一遍，开卡瞬间掉帧。 */
+.mu-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: rgba(4, 5, 6, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.mu-scrim.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 详情卡片：位置与尺寸沿用脑图页（同一张脸），只把它提到遮罩之上 */
+.mu .mv-panel {
+  z-index: 9;
+}
+
+/* ---- 底部提示 ---- */
+
+.mu-hint {
+  position: absolute;
+  left: 34px;
+  bottom: 26px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.32);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mu-hint::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+/* 窄屏的横滑筛选条：宽屏不渲染 */
+.mu-chips {
+  display: none;
+}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+
+/* 平板：筛选列收窄、墙面三列起（190px 在这个宽度会掉到两列） */
+@media (max-width: 1179px) {
+  .mu-rail {
+    flex-basis: 29%;
+  }
+
+  .mu-head-name {
+    font-size: 24px;
+  }
+
+  .mu-grid {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  }
+
+  .mu-tile-title {
+    font-size: 13.5px;
+  }
+}
+
+/* 手机 / 矮屏：竖排轮盘在这个宽度下没有位置 —— 换成顶部横滑筛选条 + 两列墙 */
+@media (max-width: 899px), (max-height: 559px) {
+  .mu-rail {
+    display: none;
+  }
+
+  .mu-col {
+    padding-top: 62px;
+  }
+
+  .mu-head {
+    padding: 4px 16px 10px;
+    align-items: center;
+  }
+
+  .mu-head-name {
+    margin-top: 6px;
+    font-size: 20px;
+  }
+
+  .mu-head-eyebrow {
+    font-size: 8.5px;
+    letter-spacing: 0.18em;
+  }
+
+  /* 计数与标题并排：单位不删（1495 —— 17 没有单位读不出是什么），只把字号压小 */
+  .mu-head-count {
+    gap: 5px;
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .mu-head-count b {
+    font-size: 11px;
+  }
+
+  .mu-chips {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    padding: 10px 16px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    /* 右缘渐隐：横滑带必然有一颗被切断，渐隐比硬切更像"还有更多" */
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  .mu-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mu-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.03);
+    color: rgba(255, 255, 255, 0.6);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .mu-chip i {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.3);
+  }
+
+  .mu-chip.is-active {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.52);
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .mu-wall {
+    padding: 0 14px calc(80px + env(safe-area-inset-bottom));
+  }
+
+  .mu-grid {
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 8px;
+    padding-top: 10px;
+  }
+
+  .mu-tile {
+    min-height: 86px;
+    padding: 10px 11px 9px;
+  }
+
+  .mu-tile-title {
+    font-size: 13px;
+  }
+
+  .mu-sec-h {
+    padding-top: 16px;
+  }
+
+  .mu-sec-en {
+    display: none;
+  }
+
+  .mu-hint {
+    display: none;
+  }
+
+  .mu::before {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mu *,
+  .mu *::before,
+  .mu *::after {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01s !important;
+  }
+}

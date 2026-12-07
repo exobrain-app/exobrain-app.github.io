@@ -1,0 +1,2283 @@
+/* 脑图视图：深青炭黑「Control Platform」美学（仅本视图，不动全局亮色主题） */
+
+.mv {
+  --mv-ink: #f3f7f4;
+  --mv-ink-2: #9aa1a3;
+  --mv-hair: rgba(243, 247, 244, 0.09);
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+  /* IT-010 单色化：绿光团 → 中性灰光团，底色与初始页同为近黑单色 */
+  background:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 12.5% 100%,
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 100% 25%,
+    radial-gradient(85% 70% at 16% 46%, rgba(255, 255, 255, 0.05), transparent 62%),
+    radial-gradient(110% 95% at 88% -12%, rgba(255, 255, 255, 0.035), transparent 58%),
+    linear-gradient(152deg, #0d0f10 0%, #08090a 50%, #050606 100%);
+  color: var(--mv-ink);
+  font-family: var(--font-ui);
+  user-select: none;
+}
+
+/* 细腻噪点（IT-039：从「一层细砂压在最底层」改成初始页同款双层胶片颗粒）
+   原先是 z-index 0 的装饰，被舞台整个盖住，等于没起作用；
+   现在压到舞台之上（z 3）、面板之下（z 7 —— 面板自带颗粒），
+   页面才有一层统一的"胶片"质感，而不是一块干净的数字底色。 */
+.mv::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.62;
+  mix-blend-mode: screen;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.16' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23m)' opacity='0.08'/%3E%3C/svg%3E");
+}
+
+/* 背后的光团：胶囊与详情卡片是毛玻璃，必须有可被糊掉的底（ref 里的岩石照片）。
+   背后形状要比玻璃更锐（blur 22px vs 玻璃 40+），否则玻璃看起来只是一块均匀色卡 */
+.mv::after {
+  content: '';
+  position: absolute;
+  inset: -10% -6%;
+  z-index: 0;
+  pointer-events: none;
+  filter: blur(22px) saturate(115%);
+  background:
+    linear-gradient(104deg, transparent 26%, rgba(255, 255, 255, 0.05) 40%, rgba(255, 255, 255, 0.018) 48%, transparent 60%),
+    /* 胶囊背后 */
+    radial-gradient(16% 22% at 20% 32%, rgba(255, 255, 255, 0.1), transparent 72%),
+    radial-gradient(14% 18% at 24% 70%, rgba(255, 255, 255, 0.07), transparent 72%),
+    /* 详情卡片背后（主要靠这两团透进玻璃） */
+    radial-gradient(20% 24% at 80% 34%, rgba(255, 255, 255, 0.09), transparent 70%),
+    radial-gradient(18% 22% at 92% 78%, rgba(255, 255, 255, 0.07), transparent 72%);
+}
+
+/* 下钻进入（轮盘 -> 脑图 的层级感） */
+.mv-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  animation: mv-drill-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mv-drill-in {
+  from { opacity: 0; transform: scale(1.035); }
+  to { opacity: 1; transform: none; }
+}
+
+.mv-glow {
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* ---- 左侧核心：球体 + 双层刻度环 ---- */
+
+.mv-core {
+  position: absolute;
+  width: 0;
+  height: 0;
+  animation: mv-fade-in 0.8s ease both;
+}
+
+/* 球体 = 点阵光球（IT-036）
+   尺寸仍由 CSS 定（68px），位图在 CoreOrb.tsx 里按 dpr 合成。
+   外发光留在这里，不要用 inset 阴影 —— 点阵球不需要"玻璃内壁"。 */
+.mv-core-orb {
+  position: absolute;
+  left: -39px;
+  top: -39px;
+  display: block;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  /* 光晕用 drop-shadow 而不是 box-shadow：canvas 比球大一圈（78 vs 68），
+     box-shadow 会从盒子边缘开始投，球与光晕之间空出一圈暗缝。 */
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.2));
+  animation: mv-orb-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 0.5s ease;
+}
+
+/* 面板打开时球退一档，和 MindScene 的 DIM_OPEN 保持同一种"退到背景里"的语义 */
+.mv-core-orb[data-dim='1'] {
+  opacity: 0.66;
+}
+
+/* ---- 核心外圈的音频柱（取代原来的旋转刻度环）：球体像在发声 ---- */
+
+.mv-eq {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* 每根柱的锚点：从球心按角度转到半径 r 处；局部坐标的「上」= 径向外侧 */
+.mv-eq-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform: rotate(var(--a)) translateY(calc(-1 * var(--r)));
+  opacity: 0;
+  animation: mv-fade-in 0.6s 0.35s ease forwards;
+}
+
+.mv-eq-bar i {
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  display: block;
+  width: 2px;
+  height: var(--len);
+  border-radius: 1px;
+  /* 根部几乎透明、末端学科色：一段发光的电平 */
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.85));
+  transform-origin: 50% 100%;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.mv-eq-bar-0 i { animation-name: mv-eq-a; }
+.mv-eq-bar-1 i { animation-name: mv-eq-b; }
+.mv-eq-bar-2 i { animation-name: mv-eq-c; }
+
+/* 三套波形错开，配合各自的时长/负延迟，看起来才不像整齐的呼吸 */
+@keyframes mv-eq-a {
+  0% { transform: scaleY(0.22); }
+  38% { transform: scaleY(0.92); }
+  62% { transform: scaleY(0.4); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes mv-eq-b {
+  0% { transform: scaleY(0.55); }
+  46% { transform: scaleY(0.18); }
+  100% { transform: scaleY(0.95); }
+}
+
+@keyframes mv-eq-c {
+  0% { transform: scaleY(0.3); }
+  30% { transform: scaleY(1); }
+  58% { transform: scaleY(0.26); }
+  100% { transform: scaleY(0.7); }
+}
+
+@keyframes mv-orb-in {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes mv-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 核心背后的淡同心大圆（参考图背景圆弧） */
+
+.mv-core-backdrop {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.mv-core-circle {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(243, 247, 244, 0.05);
+}
+
+.mv-core-circle-1 { width: 300px; height: 300px; }
+.mv-core-circle-2 { width: 460px; height: 460px; border-color: rgba(243, 247, 244, 0.035); }
+.mv-core-circle-3 { width: 660px; height: 660px; border-color: rgba(243, 247, 244, 0.022); }
+
+.mv-core-label {
+  position: absolute;
+  transform: translate(-50%, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mv-core-idx {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.mv-core-name {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  /* 参考图巨型标题边缘那圈"漏光"：贴着字形的一圈近白晕 + 一层大范围柔光 */
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, 0.45),
+    0 0 26px rgba(255, 255, 255, 0.22);
+}
+
+.mv-core-en {
+  font-size: 10.5px;
+  letter-spacing: 0.26em;
+  color: var(--mv-ink-2);
+  text-transform: uppercase;
+}
+
+/* ---- 一级分支：分类胶囊（轮转焦点列） ---- */
+
+/* 胶囊列与 JS 几何共用 pcx 一套坐标：容器不能再有 left 偏移，
+   否则胶囊实际位置右移、扇出点落进胶囊内部（曲线从胶囊背后钻出来） */
+.mv-pills {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  /* 右缘必须盖住胶囊本体（pcx = 28%，pillW = 206 → 还需 +103）：容器上的轮转裁切
+     只作用于自身盒内，盒外的胶囊会被 mask 的重复区裁成半截。别改回 28%。 */
+  width: calc(28% + 112px);
+  z-index: 2;
+}
+
+/* 分类列位置计数（只在分组多于 7 个时出现），提示还有多少组可以滚出来 */
+.mv-pill-count-idx {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transform: translateX(-50%);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(238, 241, 240, 0.42);
+  pointer-events: none;
+}
+
+.mv-pill-count-idx i {
+  width: 14px;
+  height: 1px;
+  background: rgba(238, 241, 240, 0.22);
+}
+
+/* ------------------------------------------------------------
+   IT-032 一级分类胶囊：从「乳白玻璃卡」改回本版的烟熏黑玻璃语言
+   ------------------------------------------------------------
+   旧版是 v1.0 `vswitch` 那块乳白玻璃（--g-bloom 径向高光 + 158° 白渐变），
+   在烟熏面板 / 发丝线 / 等宽小字这套界面里显得又亮又「卡片化」，还自带一个
+   每颗都一样的 layers 图标 —— 九颗胶囊九个同样的图标，纯噪音。
+
+   新版只保留三样东西：一条学科色左轨（身份）、分类名（主体）、知识点数量（等宽小字）。
+   材质与详情面板同一套：暗色填充 + 大模糊 + 1px 发丝边 + 上缘内高光，不用白色径向高光。
+   ------------------------------------------------------------ */
+.mv-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 2px;
+  /* IT-039：从「烟熏玻璃卡」退成「仪表读数行」——
+     参考图里没有一块填充饱满的卡片，只有发丝线、细轨和小字。
+     填充降到 2% 白、模糊降到 12px：仍然压得住背后的网格与颗粒，
+     但不再有"一张一张卡"的块感。 */
+  background: rgba(255, 255, 255, 0.022);
+  box-shadow: none;
+  color: var(--mv-ink);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  backdrop-filter: blur(12px) saturate(92%);
+  -webkit-backdrop-filter: blur(12px) saturate(92%);
+  will-change: transform, opacity;
+  /* 位移不再交给 transition：槽位是连续值、每帧由 rAF 写入（同知识点列的弹簧），
+     再挂 transform 过渡会和每帧写入互相打架，变成拖尾。
+     透明度保留 0.32s 过渡 —— 与 `.mv-leaf` 一致，用来抹平边界处的跳变。 */
+  transition:
+    opacity 0.32s ease,
+    border-color 0.25s ease,
+    box-shadow 0.3s ease,
+    background 0.3s ease;
+  /* 这里不能再挂 fade 动画：透明度现在由 JS 按「距焦点的格数」逐颗写入内联样式，
+     动画会覆盖内联值 —— 滚动时刚挂载的胶囊会以全不透明度冒出来（同名副本露馅）。 */
+}
+
+/* 左轨：身份标识（IT-043 恢复学科色）。常态压到 56% 明度，激活时拉长并点亮。 */
+.mv-pill::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 18px;
+  border-radius: 1px;
+  background: var(--acc-2, rgba(255, 255, 255, 0.3));
+  transform: translateY(-50%);
+  transition: height 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+@keyframes mv-pill-fade {
+  from { opacity: 0; }
+}
+
+/* ---- 起始标示（IT-044）----
+   第 01 组分类。胶囊左右两侧都是硬边界（左是扇出连线终点、右是 fanX 光斑），
+   所以锚点只能落在内部的左 padding 里：竖轨（0~2px）之后、名称（18px）之前。
+   7px 方框 + 学科色描边 —— 比白框更「属于这一页」，且不会和左轨的白混淆。 */
+.mv-pill.is-origin::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: 1px solid hsl(var(--acc-h, 220) 45% 80% / 0.95);
+  box-sizing: border-box;
+  background-color: hsl(var(--acc-h, 220) 40% 70% / 0.18);
+  background-image: radial-gradient(circle at 50% 50%, hsl(var(--acc-h, 220) 55% 90%) 0 1.2px, transparent 1.6px);
+  pointer-events: none;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+}
+
+.mv-pill.is-origin.is-active::after {
+  border-color: hsl(var(--acc-h, 220) 60% 92%);
+  box-shadow: 0 0 11px hsl(var(--acc-h, 220) 55% 62% / 0.55);
+}
+
+.mv-pill:hover {
+  border-color: rgba(255, 255, 255, 0.19);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mv-pill.is-active {
+  border-color: rgba(255, 255, 255, 0.36);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 58%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 34px -20px rgba(255, 255, 255, 0.55);
+}
+
+.mv-pill.is-active::before {
+  height: 28px;
+  background: var(--acc, rgba(255, 255, 255, 0.96));
+  box-shadow: 0 0 12px var(--acc-glow, rgba(255, 255, 255, 0.62));
+}
+
+.mv-pill-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  color: rgba(243, 247, 244, 0.74);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 数量：等宽小字，右对齐；激活时染学科色（唯一带色的数值） */
+.mv-pill-count {  flex: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(238, 241, 240, 0.4);
+  transition: color 0.3s ease;
+}
+
+.mv-pill.is-active .mv-pill-name {
+  color: rgba(243, 247, 244, 0.96);
+}
+
+.mv-pill.is-active .mv-pill-count {
+  color: var(--acc, rgba(255, 255, 255, 0.9));
+}
+
+/* ---- 曲线扇出 ---- */
+
+.mv-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 连线（IT-039 只把色相抽掉，几何 / 线宽 / 描边动画一律不动） */
+.mv-line {
+  fill: none;
+  stroke: rgba(243, 247, 244, 0.17);
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: mv-draw 0.72s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* 焦点行对应的那条线（参考图：与激活行同亮） */
+.mv-line.is-active {
+  stroke: rgba(255, 248, 236, 0.5);
+  stroke-width: 1.3;
+}
+
+@keyframes mv-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* 核心 -> 分类胶囊的暗连线（常驻；激活分类那条稍亮） */
+.mv-line-faint {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 1;
+}
+
+.mv-line-faint.is-on {
+  stroke: rgba(255, 255, 255, 0.2);
+}
+
+/* ---- 二级分支：知识点叶子 ---- */
+
+/* 叶子层：与舞台同坐标系，只让叶子本身接收指针 */
+.mv-leafzone {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.mv-leaves {
+  position: absolute;
+  inset: 0;
+}
+
+.mv-leaf {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 3px 14px 3px 0;
+  border: 0;
+  background: none;
+  color: var(--mv-ink);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform, opacity;
+  transition: color 0.25s ease, opacity 0.32s ease;
+  animation: mv-leaf-in 0.5s ease both;
+}
+
+@keyframes mv-leaf-in {
+  from { margin-left: -10px; }
+  to { margin-left: 0; }
+}
+
+.mv-leaf:hover .mv-leaf-title {
+  color: #fff;
+}
+
+/* 曲线端点圆点：标题行左侧，激活时亮起学科色 */
+.mv-leaf-node {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* ---- 起始标示（IT-044）----
+   第 01 条知识点。这里不新增元素，直接把端点圆点换成空心方框 ——
+   圆点＝普通条目、方框＝序列的头，和首页/胶囊同一套符号。
+   8px 方框 + 芯 + 学科色：在一列 5px 白圆点里立刻跳出来，又不至于压过 15px 的标题。
+   左右各 −1.5px 负外边距：布局宽度仍是 5px，起点行的文字不会比别的行右移。 */
+.mv-leaf.is-origin .mv-leaf-node {
+  width: 8px;
+  height: 8px;
+  margin: 5.5px -1.5px 0;
+  border: 1px solid hsl(var(--acc-h, 220) 45% 84% / 0.95);
+  border-radius: 0;
+  background-color: hsl(var(--acc-h, 220) 40% 72% / 0.2);
+  background-image: radial-gradient(circle at 50% 50%, hsl(var(--acc-h, 220) 55% 92%) 0 1.2px, transparent 1.6px);
+  box-sizing: border-box;
+}
+
+.mv-leaf.is-origin.is-active .mv-leaf-node {
+  border-color: hsl(var(--acc-h, 220) 58% 94%);
+  box-shadow: 0 0 10px hsl(var(--acc-h, 220) 50% 62% / 0.6);
+}
+
+.mv-leaf-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* 参考图两行结构：标题行 + 下方 mono 编码 / 标签 */
+.mv-leaf-title {
+  font-size: 13.4px;
+  line-height: 1.25;
+  color: rgba(243, 247, 244, 0.84);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mv-leaf.is-active .mv-leaf-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.mv-leaf-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mv-leaf-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  line-height: 13px;
+  letter-spacing: 0.1em;
+  color: rgba(238, 241, 240, 0.5);
+  /* IT-039：从"玻璃小片"退成纯描边 —— 参考图里所有小标签都是发丝框，
+     没有一块带填充的胶囊 */
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: none;
+  box-shadow: none;
+  border-radius: 2px;
+  padding: 0 4px;
+}
+
+.mv-leaf-tag {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: rgba(238, 241, 240, 0.32);
+}
+
+.mv-leaf.is-active .mv-leaf-code {
+  /* 激活编码走学科色（IT-043），描边同比提亮 */
+  color: hsl(var(--acc-h, 220) 40% 86% / 0.96);
+  border-color: hsl(var(--acc-h, 220) 36% 78% / 0.42);
+  background: hsl(var(--acc-h, 220) 30% 70% / 0.1);
+  box-shadow: none;
+}
+
+.mv-leaf.is-active .mv-leaf-tag {
+  color: rgba(238, 241, 240, 0.5);
+}
+
+.mv-leaf.is-selected .mv-leaf-title {
+  color: #fff;
+}
+
+/* 扇出点光斑 */
+.mv-fan-core {
+  position: absolute;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1) 42%, transparent 68%);
+}
+
+/* ---- 顶栏：面包屑 + 原版入口 ---- */
+
+.mv-topbar {
+  position: absolute;
+  top: 22px;
+  left: 28px;
+  right: 28px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.mv-topbar > * {
+  pointer-events: auto;
+}
+
+.mv-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
+}
+
+/* 网站 logo：与首页同源的透明底白字。放在面包屑最左端并点击回轮盘，
+   右侧一条发丝线与返回键分开 —— 两个都是链接，不能读成同一组按钮。 */
+.mv-brand-logo-link {
+  display: inline-flex;
+  align-items: center;
+  padding-right: 12px;
+  margin-right: 2px;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.mv-brand-logo-link img {
+  display: block;
+  width: 104px;
+  height: auto;
+  opacity: 0.86;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
+  transition: opacity 0.2s ease;
+}
+
+.mv-brand-logo-link:hover img {
+  opacity: 1;
+}
+
+.mv-crumb-back {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 50%;
+  background: var(--g-bloom), var(--g-fill-soft);
+  box-shadow: var(--g-rim-soft);
+  backdrop-filter: var(--g-blur-sm);
+  color: var(--mv-ink-2);
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.mv-crumb-back:hover {
+  color: var(--mv-ink);
+  border-color: rgba(255, 255, 255, 0.3);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08));
+}
+
+.mv-crumb-link {
+  color: var(--mv-ink-2);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.mv-crumb-link:hover {
+  color: var(--mv-ink);
+}
+
+.mv-crumb-sep {
+  color: rgba(238, 241, 240, 0.34);
+}
+
+.mv-crumb-current {
+  color: var(--mv-ink);
+  font-weight: 700;
+  font-family: var(--font-display);
+}
+
+/* 顶栏右端：规模读数（IT-035）
+   只是一串等宽小字 —— 不加玻璃、不加边框、不加状态点。
+   它的位置本身就说明了「这是本页的元信息」，不需要容器来强调。 */
+.mv-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: rgba(238, 241, 240, 0.36);
+  white-space: nowrap;
+}
+
+.mv-count b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+  color: rgba(243, 247, 244, 0.78);
+}
+
+.mv-count i {
+  width: 14px;
+  height: 1px;
+  margin: 0 3px;
+  background: rgba(238, 241, 240, 0.18);
+}
+
+.mv-hint {
+  position: absolute;
+  bottom: 24px;
+  left: 28px;
+  z-index: 2;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(238, 241, 240, 0.55);
+}
+
+/* ---- 详情面板（参考图版式） ---- */
+
+.mv-panel {
+  position: absolute;
+  /* 卡片式：浮在舞台右上方，四边留白，不贴屏幕边 */
+  top: 74px;
+  right: 26px;
+  bottom: 26px;
+  width: min(408px, 92vw);
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 20px;
+  /* 毛玻璃卡片：顶缘凝光 + 淡绿染色 + 底缘反光，背后光团被 blur 糊成奶雾
+     IT-043：去掉 `--g-cloud` 那层云雾底纹 —— 卡片上只留光学，不留花纹。 */
+  background:
+    radial-gradient(100% 40% at 36% -12%, rgba(255, 255, 255, 0.3), transparent 64%),
+    radial-gradient(120% 62% at 104% 4%, rgba(255, 255, 255, 0.07), transparent 60%),
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.2) 0%,
+      rgba(255, 255, 255, 0.115) 38%,
+      rgba(255, 255, 255, 0.072) 72%,
+      rgba(255, 255, 255, 0.13) 100%
+    );
+  background-blend-mode: normal;
+  box-shadow:
+    0 34px 78px -26px rgba(0, 0, 0, 0.7),
+    0 10px 30px -18px rgba(0, 0, 0, 0.46),
+    0 0 56px -30px rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 -32px 48px -42px rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(42px) saturate(165%);
+  -webkit-backdrop-filter: blur(42px) saturate(165%);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(calc(100% + 36px)) scale(0.985);
+  transition:
+    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.34s ease;
+}
+
+.mv-panel.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.mv-panel-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: mv-panel-content 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mv-panel-content {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.mv-panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px 26px;
+}
+
+/* 头部：图标 + 标签行 + 关闭 */
+.mv-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+/* 学科色竖轨：2×14px，与一级胶囊左缘那条竖轨同源（IT-043 恢复学科色）。 */
+.mv-panel-rail {
+  width: 2px;
+  height: 14px;
+  flex: none;
+  border-radius: 1px;
+  background: var(--acc, rgba(255, 255, 255, 0.9));
+  box-shadow: 0 0 10px var(--acc-glow, rgba(255, 255, 255, 0.42));
+}
+
+.mv-panel-head-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(243, 247, 244, 0.82);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 分隔符：小圆点 → 初始页到处在用的 14px 细横线 */
+.mv-panel-head-label i {
+  width: 14px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.26);
+  flex: none;
+}
+
+.mv-panel-close {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 2px;
+  background: var(--g-fill-soft);
+  box-shadow: var(--g-rim-soft);
+  backdrop-filter: var(--g-blur-sm);
+  color: var(--mv-ink-2);
+  cursor: pointer;
+  flex: none;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.mv-panel-close:hover {
+  color: var(--mv-ink);
+  border-color: rgba(255, 255, 255, 0.32);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08));
+}
+
+.mv-panel-title {
+  margin: 0 0 7px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.012em;
+  /* 和初始页大标题同一手：白字带一点冷辉光 */
+  text-shadow: 0 0 28px rgba(255, 255, 255, 0.14);
+}
+
+.mv-panel-title-en {
+  margin: 0 0 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  color: rgba(238, 241, 240, 0.46);
+  text-transform: uppercase;
+}
+
+/* 元信息行：左侧徽章 + 右侧外部检索图标（窄屏自动折行，图标仍靠右） */
+.mv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  /* 顶部对齐：徽章换行时图标仍与第一行齐平，不会垂直漂到中间 */
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 10px;
+  margin-bottom: 16px;
+}
+
+/* 初始页 `.hv-fields` 的字段组：左侧一根 1px 竖线把「编号」拎出来 */
+.mv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 26px;
+  padding-left: 13px;
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* 外部检索：纯图标圆形按钮，零文字（全称走 title / aria-label） */
+.mv-links {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+
+.mv-link {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: var(--g-rim-soft);
+  color: rgba(243, 247, 244, 0.82);
+  text-decoration: none;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease,
+    box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.mv-link svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  /* IT-043：品牌色回归 —— 五个入口靠本色区分，比五枚灰图标更好认。
+     深色玻璃上偏暗的两支由下方 fill 覆盖提亮。 */
+  opacity: 0.88;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.mv-link:hover svg {
+  filter: none;
+  opacity: 1;
+}
+
+/* 深色玻璃上品牌色偏暗的两个（Bing 青 / 百度蓝）提亮一档，否则糊成一团 */
+.mv-link svg [fill='#0b7f74'] {
+  fill: #29c4b4;
+}
+
+.mv-link svg [fill='#2932E1'] {
+  fill: #5f68ff;
+}
+
+.mv-link:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.34);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+  box-shadow: var(--g-rim-soft), 0 10px 20px -12px rgba(0, 0, 0, 0.7);
+  transform: translateY(-1.5px);
+}
+
+.mv-link:active {
+  transform: translateY(0) scale(0.94);
+}
+
+/* 编号不再是胶囊：标签压暗、数值提亮，读作一组等宽读数 */
+.mv-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: rgba(243, 247, 244, 0.86);
+}
+
+.mv-badge em {
+  font-style: normal;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: rgba(238, 241, 240, 0.4);
+}
+
+/* 信息框：概要（原「查看档案」入口已随旧版视图下线删除） */
+.mv-info-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  background: var(--g-bloom), var(--g-fill-soft);
+  box-shadow: var(--g-rim-soft);
+}
+
+.mv-info-box p {
+  margin: 0;
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.75;
+  color: rgba(243, 247, 244, 0.86);
+}
+
+/* 正文分区 */
+.mv-sec {
+  padding: 18px 0;
+  border-top: 1px solid var(--mv-hair);
+}
+
+.mv-sec h3 {
+  margin: 0 0 11px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  color: rgba(238, 241, 240, 0.72);
+}
+
+/* 分节标题 = 「序号 ——— 名称」。
+   抄的是初始页那条 `D·01 ——— ARCHIVE / 23`：序号压到 34% 灰，
+   中间一根发丝线把名字推到右端，全行同一套等宽小字。
+   原来是一行薄荷绿中文标题，与初始页的单色 HUD 不同源（IT-038）。 */
+.mv-sec-h {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.mv-sec-idx {
+  flex: none;
+  font-style: normal;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: rgba(238, 241, 240, 0.42);
+}
+
+.mv-sec-rule {
+  flex: 1 1 auto;
+  min-width: 12px;
+  height: 1px;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.03));
+}
+
+/* 标签（IT-043）：整张卡片的身份标记，位置在标题下方、编号行之上。
+   它不是「概念」这一节的正文 —— 层级上属于卡面抬头区。
+   IT-038 曾把它塞进 01 概念 的标题与定义之间，读起来像定义的引言。 */
+.mv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin: 0 0 14px;
+}
+
+.mv-hashtag {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: rgba(238, 241, 240, 0.58);
+  transition: color 0.2s ease;
+}
+
+/* # 号本身压暗一档：标签才读作「元信息」，而不是正文里一句后缀 */
+.mv-hashtag i {
+  font-style: normal;
+  margin-right: 1px;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.mv-hashtag:hover {
+  color: rgba(243, 247, 244, 0.72);
+}
+
+/* 案例双栏的小标记：原义 / 现实。
+   挂在 h3 内，字号与字距都要压下来，否则会把 0.2em 的标题节奏带乱 */
+.mv-sec-tag {
+
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--mv-ink-2);
+  background: transparent;
+  vertical-align: 1.5px;
+}
+
+.mv-sec p {
+  margin: 0 0 9px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: rgba(243, 247, 244, 0.8);
+}
+
+.mv-quote-box {
+  padding: 16px;
+  margin: 4px 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: var(--g-bloom), var(--g-fill-soft);
+  box-shadow: var(--g-rim-soft);
+}
+
+.mv-quote-box p {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--mv-ink);
+}
+
+.mv-quote-box cite {
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--mv-ink-2);
+}
+
+.mv-panel-foot {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--mv-hair);
+}
+
+.mv-panel-source {
+  margin: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: rgba(238, 241, 240, 0.5);
+  letter-spacing: 0.08em;
+}
+
+/* 尊重 reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .mv *,
+  .mv *::before,
+  .mv *::after {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01s !important;
+  }
+
+  /* 音频柱停下来时给一个固定高度，别让 10ms 的无限动画闪成噪点 */
+  .mv-eq-bar i {
+    animation: none !important;
+    transform: scaleY(0.62);
+  }
+}
+
+/* ============================================================
+   IT-011 素色 + 直角（脑图页）
+   颜色按核心学科色相派生，饱和度锁在 20%~34%；
+   圆角从 9/11/12/20/999px 统一改 2px（对齐初始页的硬边 HUD）。
+   ============================================================ */
+
+/* ---- 背景（IT-043）：恢复学科色温 ----
+   近黑测绘底不变（网格 / 暗角照旧），只把两团"月面反光"从冷灰换回学科色雾：
+   面板是毛玻璃，背后没有色，透出来的就永远是一块灰。 */
+.mono.mv {
+  background:
+    linear-gradient(to right, rgba(255, 255, 255, 0.042) 1px, transparent 1px) 0 0 / 12.5% 100%,
+    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px) 0 0 / 25% 100%,
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px) 0 0 / 100% 25%,
+    radial-gradient(88% 78% at 97% 96%, hsl(var(--acc-h, 220) 26% 62% / 0.1), transparent 56%),
+    radial-gradient(70% 62% at 12% 46%, hsl(var(--acc-h, 220) 28% 66% / 0.07), transparent 64%),
+    linear-gradient(178deg, #0b0c0e 0%, #080909 52%, #050606 100%);
+}
+
+.mono .mv::before {
+  opacity: 0.62;
+}
+
+/* 背景光团：恢复学科色相染色（IT-039 曾退回中性灰，玻璃透出来不带温） */
+.mono .mv::after {
+  filter: blur(22px) saturate(108%);
+  background:
+    linear-gradient(104deg, transparent 26%, hsl(var(--acc-h, 220) 30% 70% / 0.05) 40%, hsl(var(--acc-h, 220) 30% 70% / 0.018) 48%, transparent 60%),
+    radial-gradient(16% 22% at 20% 32%, hsl(var(--acc-h, 220) 30% 66% / 0.12), transparent 72%),
+    radial-gradient(14% 18% at 24% 70%, hsl(var(--acc-h, 220) 28% 62% / 0.08), transparent 72%),
+    radial-gradient(20% 24% at 80% 34%, hsl(var(--acc-h, 220) 32% 68% / 0.11), transparent 70%),
+    radial-gradient(18% 22% at 92% 78%, hsl(var(--acc-h, 220) 28% 64% / 0.08), transparent 72%);
+}
+
+/* ---- 核心球体：点阵球（IT-036 / IT-043 恢复学科色）----
+   球面由 CoreOrb 用 canvas 点阵绘制，`mono` 档已撤，三段色相回到学科色；
+   外晕跟着染同一支色相，别再往这里加径向渐变（会盖回受光玻璃珠）。 */
+.mono .mv-core-orb {
+  filter:
+    drop-shadow(0 0 10px hsl(var(--acc-h, 220) 40% 70% / 0.34))
+    drop-shadow(0 0 26px hsl(var(--acc-h, 220) 44% 60% / 0.2));
+}
+
+/* ---- 音频柱：根部无色、柱尖染学科色 ---- */
+.mono .mv-eq-bar i {
+  border-radius: 0;
+  background: linear-gradient(
+    to top,
+    hsl(var(--acc-h, 220) 30% 60% / 0.06),
+    hsl(var(--acc-h, 220) 38% 82% / 0.62)
+  );
+  box-shadow: 0 0 6px hsl(var(--acc-h, 220) 40% 70% / 0.14);
+}
+
+/* ---- 核心圆背后的同心圆：恢复学科色温（低到只当"底色有温度"） ---- */
+.mono .mv-core-circle {
+  border-color: hsl(var(--acc-h, 220) 30% 72% / 0.07);
+}
+
+/* ---- 分类胶囊（IT-032）----
+   base 已是烟熏玻璃 + 学科色左轨，与详情面板同族；mono 模式不再另作覆盖，
+   只留计数标签的等宽字距。历史：IT-011 曾把玻璃染成学科色温，IT-012 撤回成
+   中性乳白（v1.0 的 `vswitch` 那块），IT-032 随 v1.2 的烟熏语言一起换掉。 */
+.mono .mv-pill-count-idx {
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.18em;
+}
+
+/* ---- 扇出曲线：恢复学科色（IT-043）。线宽 / 描边节奏 / 几何一律不动，
+   只把 stroke 从白抽回色相 —— 这一层的色是「这是哪个学科」的编码。 ---- */
+.mono .mv-line {
+  stroke: hsl(var(--acc-h, 220) 34% 74% / 0.34);
+}
+
+.mono .mv-line.is-active {
+  stroke: hsl(var(--acc-h, 220) 40% 82% / 0.78);
+}
+
+.mono .mv-line-faint {
+  stroke: hsl(var(--acc-h, 220) 28% 70% / 0.12);
+}
+
+/* ---- 知识点行：激活编码恢复学科色 ---- */
+.mono .mv-leaf.is-active .mv-leaf-no,
+.mono .mv-leaf-code {
+  color: hsl(var(--acc-h, 220) 32% 76% / 0.72);
+}
+
+/* ---- 详情面板：与初始页 `.hv-plate` 同一块烟熏玻璃（IT-013 / IT-043） ----
+   配方：先糊、再压暗（blur 54px + brightness .9）。
+   IT-043 起面板不再带底纹：`--g-cloud` 云雾、胶片颗粒、学科线稿全部撤掉，
+   板面上只剩一层透光的灰雾 + 发丝边 —— 底色交给背后被糊掉的舞台。 */
+.mono .mv-panel {
+  border-radius: 2px;
+  border-color: rgba(255, 255, 255, 0.12);
+  background:
+    /* 左上角斜向反光：径向而不是线性，避免在板面上留一条斜直线 */
+    radial-gradient(120% 90% at 4% -14%, rgba(255, 255, 255, 0.055), transparent 54%),
+    /* 中灰填充必须**留出透光口**：0.62 的实心灰会把 backdrop 全吃掉，
+       面板就成一块磨砂塑料板。现按「上薄下厚」给 0.26→0.42：
+       上部透出背后灰雾，下部（正文区）保住对比度。 */
+    linear-gradient(
+      180deg,
+      rgba(31, 32, 34, 0.26) 0%,
+      rgba(26, 27, 29, 0.32) 48%,
+      rgba(20, 21, 23, 0.42) 100%
+    );
+  background-blend-mode: normal;
+  /* 薄填充 + 大模糊 + 轻压暗：透光与可读的平衡点（同 IT-033 的标定） */
+  backdrop-filter: blur(54px) brightness(0.9);
+  -webkit-backdrop-filter: blur(54px) brightness(0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 60px -30px rgba(255, 255, 255, 0.1),
+    0 46px 96px -52px rgba(0, 0, 0, 0.95);
+}
+
+/* 面板内的两块内容玻璃（信息条 / 引文块）：
+   初始页的规矩是「底板之上出现的东西 = 更深的一块玻璃」，比如 `.hv-enter`
+   （rgba(8,9,10,.42) + 1px 白 55%）。这里照同一条：从"比底板更亮的灰方块"
+   翻成"烟玻璃上挖进去的深孔"，靠同一根发丝线分区。 */
+.mono .mv-panel .mv-info-box,
+.mono .mv-panel .mv-quote-box {
+  /* 比底板更深的一档玻璃：alpha 从 .42 降到 .34，再补一层小半径模糊，
+     这样它就是"玻璃上挖出来的孔"，而不是压在玻璃上的实心黑块 */
+  background: rgba(8, 9, 10, 0.34);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  border-color: var(--gx-line);
+}
+
+/* 颗粒：IT-043 起面板不再叠胶片颗粒 —— 那层 noise 是「底纹」的一部分，
+   压在 408px 宽的正文上只会把字磨毛。整页颗粒（`.mv::before`）保留，
+   卡片的材质靠玻璃本身（填充 + 模糊 + 发丝边），不靠噪点。 */
+
+/* 滚动区：外包一层定位容器，好让自绘滚动条只覆盖正文区 */
+.mono .mv-panel-scrollwrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.mono .mv-panel-scroll {
+  position: absolute;
+  inset: 0;
+  scrollbar-width: none;
+}
+
+.mono .mv-panel-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.mono .mv-scrollbar {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  right: 6px;
+  z-index: 3;
+  width: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  /* 默认隐藏：不滚动时整条不可见 */
+  opacity: 0;
+  /* 淡出慢一点，收起不抢眼 */
+  transition: opacity 0.46s ease;
+}
+
+/* 滚动中（以及停手后 620ms 内）才亮起，入场比出场快 */
+.mono .mv-scrollbar.is-active {
+  opacity: 1;
+  transition-duration: 0.16s;
+}
+
+.mono .mv-scrollbar i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  min-height: 16px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72),
+    rgba(255, 255, 255, 0.4)
+  );
+  transition: top 0.1s linear, height 0.1s linear;
+}
+
+/* 头部：标签行改成等宽 HUD 小字 */
+.mono .mv-panel-head-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.mono .mv-panel-close,
+.mono .mv-info-box,
+.mono .mv-quote-box {
+  border-radius: 2px;
+}
+
+.mono .mv-panel-close {
+  color: var(--ink-2);
+}
+
+.mono .mv-info-box {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* 引文块：同一块"挖进去的深孔"，只把染色换成中性白反光；
+   分节标题原来被这条选择器连带涂了一层 `--g-fill-soft`，IT-038 起不再上底 */
+.mono .mv-quote-box {
+  border-color: rgba(255, 255, 255, 0.16);
+  background:
+    radial-gradient(90% 120% at 20% -20%, rgba(255, 255, 255, 0.1), transparent 62%),
+    rgba(8, 9, 10, 0.34);
+}
+
+.mono .mv-hint {
+  color: var(--ink-3);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.12em;
+}
+
+/* 底部说明行前加一道 16px 短线（初始页 `.hv-hint` 同款）：
+   它压在巨型残影上，需要一点"引线"把它从底纹里拎出来 */
+.mv-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mv-hint::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  flex: none;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+/* 底部说明行前加一道 16px 短线（初始页 `.hv-hint` 同款）：
+   它压在巨型残影上，需要一点"引线"把它从底纹里拎出来 */
+.mv-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mv-hint::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  flex: none;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+/* 面包屑返回键：初始页同款小玻璃块（--g-fill-soft + --g-rim-soft + blur-sm），只压成直角 */
+.mono .mv-crumb-back {
+  border-radius: 2px;
+  border-color: var(--gx-line);
+}
+
+.mono .mv-crumb-back:hover {
+  border-color: var(--gx-line-strong);
+}
+
+.mono .mv-crumb {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+}
+
+/* ---- 转场衔接（IT-015）：从轮盘进来时，入场动画错峰到遮罩淡出期间 ----
+ * 只给「本来就没有 delay」的元素补 delay，避免覆盖既有层次（核心标签原 delay 0.35s 不动）。
+ * 结果：遮罩 330ms 开始淡出，球体在 430~520ms 弹出、胶囊 380ms 起、扇出线 470ms 起，
+ * 揭幕时看到的是正在成形的页面，而不是一张已经定格的图。
+ */
+.mv.is-nav-enter .mv-stage {
+  animation-delay: 0.08s;
+  animation-duration: 0.76s;
+}
+
+.mv.is-nav-enter .mv-core,
+.mv.is-nav-enter .mv-glow {
+  animation-delay: 0.1s;
+}
+
+.mv.is-nav-enter .mv-core-orb {
+  animation-delay: 0.1s;
+}
+
+.mv.is-nav-enter .mv-pill {
+  /* 入场用 backwards（只补延迟期），动画结束后把透明度交还给内联值；
+     用 both 会把最终帧的 opacity 钉死，之后逐颗淡出就失效了 */
+  animation: mv-pill-fade 0.5s ease backwards;
+  animation-delay: 0.18s;
+}
+
+/* 扇出线的延时写在各 path 的 inline style 上（0.2 + |s|*0.03），
+   外部 CSS 的 animation-delay 会被 inline 覆盖 —— 保持原样，不做干预。 */
+
+/* ============================================================
+   IT-039 详情页视觉对齐「MOON · LUNAR AGE」
+   ------------------------------------------------------------
+   只动视觉层：几何、滚轮、点击、面板开合、连线路径与线宽全部沿用。
+   参考图里能复用的四件东西：
+     1) 顶部一条发丝基线 + 正中一个闪烁的 REC —— 画面先被"标记"过
+     2) 四角取景括号 + 右缘 +/− 刻度 —— 测绘仪器的取景框
+     3) 整页双层胶片颗粒（已提到 .mv::before）
+     4) 全灰阶：白 / 灰 / 近黑，靠明度差分层，不靠色相
+   ============================================================ */
+
+/* ---- 顶栏基线 + 录制状态点 ---- */
+.mv-topbar {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.085);
+}
+
+.mv-rec {
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: rgba(255, 255, 255, 0.38);
+  pointer-events: none;
+}
+
+.mv-rec i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.68);
+  animation: mv-blink 2.6s ease-in-out infinite;
+}
+
+@keyframes mv-blink {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.16; }
+}
+
+/* ---- 舞台取景框：四角括号 + 右缘刻度 ---- */
+.mv-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.mv-bracket {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+}
+
+.mv-bracket-tl { left: 28px; top: 76px; border-right: 0; border-bottom: 0; }
+.mv-bracket-tr { right: 28px; top: 76px; border-left: 0; border-bottom: 0; }
+.mv-bracket-bl { left: 28px; bottom: 60px; border-right: 0; border-top: 0; }
+.mv-bracket-br { right: 28px; bottom: 60px; border-left: 0; border-top: 0; }
+
+.mv-scale {
+  position: absolute;
+  right: 37px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ---- 页脚版权 ----
+   独立在 .mv-hud 之外：手机档隐藏整层取景框，版权仍需保留。
+   右下 brackets 在 bottom:60px，版权落在它下方的空带里，不与刻度/提示行冲突。 */
+.mv-copyright {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  z-index: 4;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  /* 右下正压在地形网格上：细线会穿过字。暗晕只在字面周围压出一块可读区，
+     网格本身不动 —— 不破坏舞台图形，也不铺一条抢眼底栏。 */
+  color: rgba(255, 255, 255, 0.5);
+  text-shadow: 0 1px 9px rgba(4, 5, 6, 0.96), 0 0 18px rgba(4, 5, 6, 0.82);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ---- 入场编排：线画完，知识点才亮 ----
+   延迟由 JSX 写在 --in 上（按组计时：seq.base + 等待 + |槽位|·0.045），
+   这里只负责「怎么亮」：轻微右移 + 淡入，读作从线端长出来。
+   不加 .is-boot 限定 —— 叶子会随 `.mv-leaves`（key=学科/分类）整组重挂载，
+   每次翻分类都应该重放一遍：先看线长出来，再逐条点亮。
+   （早先只在首屏生效，翻分类时叶子直接可见、线才刚开始画，顺序是反的。） */
+.mv-leaf-node,
+.mv-leaf-body {
+  animation: mv-leaf-rise 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--in, 0s);
+}
+
+@keyframes mv-leaf-rise {
+  from { opacity: 0; transform: translateX(-7px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- 巨型标题残影（参考图那层模糊大字）----
+   位置钉在左下角、越出视口下缘，读作底纹而不是标题；
+   blur 让边缘往外洇，正好接住页面底部那团暗。 */
+.mv-ghost {
+  position: absolute;
+  left: -0.015em;
+  bottom: -0.34em;
+  z-index: 0;
+  font-family: var(--font-display);
+  font-size: clamp(92px, 12.6vw, 186px);
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.042);
+  filter: blur(10px);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 右缘 +/− 刻度压在亮地形上：垫一层暗晕，白字才不糊 */
+.mv-scale {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9), 0 0 20px rgba(0, 0, 0, 0.7);
+}
+
+/* ============================================================
+   IT-040 响应式：平板（768~1179）与手机（<768 / 矮屏）
+   ------------------------------------------------------------
+   桌面那套几何是「三列横向铺开」：球 11.5% → 胶囊 28% → 扇出列 28%+弧。
+   375px 宽时这三列加起来 500px 以上，等比缩只会把文字压到读不清。
+   所以分档处理，而不是一把 transform: scale：
+
+   · tablet  同一套扇出，只压缩胶囊宽度 / 弧半径 / 可见行数；
+             详情从「浮卡」变成「右侧抽屉」（宽度收到 400px 以内）
+   · phone   换成纵向阅读流：身份块 → 横滑分类 → 竖列表；
+             扇出曲线退成列表左缘一条发丝竖轨（先画线、再逐条落位）
+   · 矮屏（<520 高，横屏手机）同一套纵向流，只把身份块和分类条压薄
+   ============================================================ */
+
+/* ---- 详情遮罩：只在窄屏出现（桌面是浮卡，不需要） ---- */
+.mv-panel-scrim {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: rgba(4, 5, 6, 0.58);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* ============================================================
+   tablet：768 ~ 1179 —— 扇出保留，面板改抽屉
+   ============================================================ */
+@media (max-width: 1179px), (max-height: 519px) {
+  /* 抽屉 / 工作表都要压暗背后；桌面浮卡不需要 */
+  .mv-panel-scrim {
+    display: block;
+  }
+}
+
+@media (max-width: 1179px) {
+
+  .mv-panel-scrim.is-on {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .mv-pill-name {
+    font-size: 12px;
+  }
+
+  /* 平板：球上的学科名与右侧胶囊只隔 60px，英文名按桌面字号会压到胶囊上 —— 
+     字号和字距一起收一档，「MENTAL MODELS」正好落在球心与胶囊之间 */
+  .mv-core-name {
+    font-size: 16px;
+  }
+
+  .mv-core-en {
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
+  }
+
+  .mv-core-idx {
+    font-size: 9px;
+  }
+
+  .mv-leaf-title {
+    max-width: 176px;
+  }
+
+  .mv-leaf.is-active .mv-leaf-title {
+    font-size: 14px;
+  }
+
+  /* 抽屉：贴右缘、上下各留 12px，宽度不超过 400（竖屏 768 时正好一半） */
+  .mv-panel {
+    top: 62px;
+    right: 12px;
+    bottom: 12px;
+    width: min(400px, 58vw);
+  }
+
+  .mv-panel-scroll {
+    padding: 20px 20px 22px;
+  }
+
+  .mv-panel-title {
+    font-size: 23px;
+  }
+
+  /* 平板顶栏：右端计数与正中 REC 挤在一起，把 REC 收掉 */
+  .mv-rec {
+    display: none;
+  }
+
+  /* 地形在平板上的画布更小、线更密，同一个 0.85 不透明度会读成一整块亮面 ——
+     收一档并往右挪，让它退回"背景" */
+  .mv .mindscene {
+    left: 56%;
+    opacity: 0.45;
+    /* 左缘渐隐必须**在知识点右缘之后**才收完：820 宽时标签最远到 609px，
+       按原来的 16%~24% 起糊，山体的亮面会正好压在后三行的标签上 */
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.28) 38%,
+      rgba(0, 0, 0, 0.9) 60%,
+      #000 72%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.28) 38%,
+      rgba(0, 0, 0, 0.9) 60%,
+      #000 72%
+    );
+  }
+}
+
+/* 窄平板（≤ 900）：球心到胶囊左缘只剩 120px 左右，
+   7 个字的学科名 + 英文名都塞不进去 —— 英文名让位（详情页里仍有） */
+@media (max-width: 900px) and (min-width: 768px) {
+  .mv-core-en {
+    display: none;
+  }
+
+  /* 7 字的学科名（孙子兵法与36计）在 768 宽上要压在 101px 以内，
+     否则会顶到胶囊列的左缘（实测 15.5px 时只剩 7px，读起来是黏在一起的） */
+  .mv-core-name {
+    font-size: 14.5px;
+  }
+}
+
+/* ============================================================
+   phone：< 768 —— 纵向阅读流
+   ============================================================ */
+/* 宽度 < 768 或 高度 < 520（横屏手机）都走这套：与 JS 的 isPhone 判定同一条件，
+   否则宽 1200 / 高 480 的小窗会出现「渲染了手机结构、却没有手机样式」 */
+@media (max-width: 767px), (max-height: 519px) {
+  /* 移动端浏览器地址栏收放会改变 100vh：优先 dvh，旧浏览器回落到 vh */
+  .mv {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  /* ---- 舞台：一条纵向流，自己内部滚动（列表区滚，头部不滚） ---- */
+  .mv-mb {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    padding: 58px 0 0;
+  }
+
+  /* 身份块：球 + 编号 / 学科名 / 英文名 / 规模。
+     桌面版是「标签在球上方、三行居中」，窄屏横向排 —— 阅读顺序与顶栏一致，
+     也把竖向空间让给列表。 */
+  .mv-mb-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 2px 18px 16px;
+    animation: mv-fade-in 0.6s ease both;
+  }
+
+  .mv-mb-orb {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex: none;
+  }
+
+  /* canvas 是 78×78（球体 71px，四周留了 bump 的余量）：
+     缩到 70 并回抬 3px，实际球径落在 64 —— 不重画位图，只是等比缩放 */
+  .mv-mb-orb .mv-core-orb {
+    left: -3px;
+    top: -3px;
+    width: 70px;
+    height: 70px;
+    filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.24));
+  }
+
+  .mv-mb-id {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .mv-mb-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-shadow: 0 0 22px rgba(255, 255, 255, 0.16);
+  }
+
+  .mv-mb-id .mv-core-en {
+    font-size: 9.5px;
+    letter-spacing: 0.22em;
+  }
+
+  /* 规模读数：桌面挂在顶栏右端（.mv-count），窄屏挪到身份块最后一行 ——
+     顶栏在手机上只剩「返回 + 学科名」，读数跟着身份走更顺手 */
+  .mv-mb-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: rgba(238, 241, 240, 0.36);
+  }
+
+  .mv-mb-meta b {
+    font-weight: 500;
+    color: rgba(243, 247, 244, 0.78);
+  }
+
+  .mv-mb-meta i {
+    width: 10px;
+    height: 1px;
+    margin: 0 2px;
+    background: rgba(238, 241, 240, 0.2);
+  }
+
+  /* ---- 一级分类：横滑条（取代轮转胶囊列） ----
+     桌面是「焦点恒在正中」的转盘；手指上更直觉的是**横滑 + 点选**，
+     点哪颗哪颗亮，列表跟着换 —— 不需要先把目标转到中间再确认。 */
+  .mv-mb-cats {
+    display: flex;
+    gap: 8px;
+    flex: none;
+    margin: 0;
+    padding: 0 18px 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mv-mb-cats::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mv-mb-cat {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.025);
+    color: rgba(243, 247, 244, 0.62);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    scroll-snap-align: center;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .mv-mb-cat i {
+    font-style: normal;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.3);
+  }
+
+  .mv-mb-cat b {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.34);
+  }
+
+  /* 选中：底部一道亮线（横排里「下划线」比左竖轨更符合 tab 的心智） */
+  .mv-mb-cat.is-active {
+    border-color: rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.085);
+    color: #fff;
+    box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .mv-mb-cat.is-active i {
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .mv-mb-cat.is-active b {
+    color: rgba(255, 255, 255, 0.94);
+  }
+
+  /* 起始标示（IT-044）：横滑带的第 01 组。
+     挂在前面的序号上（`□ 01`），不另开位置 —— 这条带子只有 34px 高，
+     任何绝对定位都会和相邻 chip 或底边亮线打架。 */
+  .mv-mb-cat.is-origin i::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+    border: 1px solid hsl(var(--acc-h, 220) 48% 84% / 0.95);
+    box-sizing: border-box;
+    background-color: hsl(var(--acc-h, 220) 40% 72% / 0.18);
+    background-image: radial-gradient(circle at 50% 50%, hsl(var(--acc-h, 220) 55% 90%) 0 1px, transparent 1.3px);
+    vertical-align: 1px;
+  }
+
+  .mv-mb-cat.is-origin.is-active i::before {
+    border-color: hsl(var(--acc-h, 220) 60% 94%);
+    box-shadow: 0 0 7px hsl(var(--acc-h, 220) 52% 62% / 0.55);
+  }
+
+  /* ---- 列表标题行：=== 知识点 ——— 03 / 08 ---- */
+  .mv-mb-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 18px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    color: rgba(238, 241, 240, 0.4);
+    text-transform: uppercase;
+    flex: none;
+  }
+
+  .mv-mb-rule {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02));
+  }
+
+  .mv-mb-pos {
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  /* ---- 知识点评分列：竖列表 ----
+     ::before 是那条竖轨 —— 对应桌面的扇出曲线，从顶部往下画 0.46s，
+     条目在轨画到一半后才逐条淡入（.12s + i·.045s）。 */
+  .mv-mb-list {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0 18px calc(28px + env(safe-area-inset-bottom)) 34px;
+    list-style: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .mv-mb-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mv-mb-list::before {
+    content: '';
+    position: absolute;
+    left: 17px;
+    top: 4px;
+    bottom: 24px;
+    width: 1px;
+    background: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.26),
+      rgba(255, 255, 255, 0.1) 62%,
+      transparent
+    );
+    transform-origin: top;
+    animation: mv-mb-spine 0.46s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  @keyframes mv-mb-spine {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+
+  .mv-mb-leaf {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 6px 13px 0;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+    background: none;
+    color: var(--mv-ink);
+    font-family: var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+    animation: mv-mb-row 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(0.12s + var(--i, 0) * 0.045s);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 起始标示（IT-044）：列表第 01 条。
+     竖轨（容器 17px）与序号（34px）之间正好空出 17px，方框停在轨的右侧，
+     与轨、与 01 各留一段呼吸，不压线也不遮字。 */
+  .mv-mb-leaf.is-origin::before {
+    content: '';
+    position: absolute;
+    left: -14px;
+    /* 与序号 01 的文字行盒同中线：padding-top 12 + margin-top 1 + 半个行高 5.7 ≈ 18.7，
+       方框 7px，所以 top = 18.7 − 3.5 ≈ 15.2 */
+    top: 15px;
+    width: 7px;
+    height: 7px;
+    border: 1px solid hsl(var(--acc-h, 220) 48% 84% / 0.95);
+    box-sizing: border-box;
+    background-color: hsl(var(--acc-h, 220) 40% 72% / 0.18);
+    background-image: radial-gradient(circle at 50% 50%, hsl(var(--acc-h, 220) 55% 90%) 0 1px, transparent 1.3px);
+    pointer-events: none;
+  }
+
+  @keyframes mv-mb-row {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .mv-mb-leaf:active {
+    background: rgba(255, 255, 255, 0.045);
+  }
+
+  .mv-mb-leaf.is-selected {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .mv-mb-no {
+    flex: none;
+    width: 20px;
+    margin-top: 1px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.34);
+  }
+
+  .mv-mb-leaf-body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* 桌面版标题是 nowrap（列宽固定），窄屏必须允许折行 —— 14 字标题在 320px 上要两行 */
+  .mv-mb-leaf-title {
+    font-size: 14px;
+    line-height: 1.42;
+    letter-spacing: 0.005em;
+    color: rgba(243, 247, 244, 0.9);
+  }
+
+  .mv-mb-leaf.is-selected .mv-mb-leaf-title {
+    color: #fff;
+  }
+
+  .mv-mb-leaf-sub {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  /* 右侧「进入」指示：一个 45° 的直角折线，不用箭头图标（与全站图标语言一致） */
+  .mv-mb-chev {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-top: 7px;
+    border-right: 1px solid rgba(255, 255, 255, 0.3);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+    transform: rotate(-45deg);
+  }
+
+  /* ---- 详情：整屏工作表（从底部推上来） ----
+     长文阅读在手机上需要整屏；顶部留 52px 让顶栏（返回 / 学科名）一直可见，
+     关闭键仍在右上角、滚动区独立 —— 不会「一滚就找不到出口」。 */
+  .mv-panel {
+    top: 52px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    border-radius: 0;
+    border-width: 1px 0 0;
+    transform: translateY(calc(100% + 8px));
+    transition:
+      transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease;
+  }
+
+  .mv-panel.is-open {
+    transform: none;
+  }
+
+  .mv-panel-scroll {
+    padding: 18px 18px calc(26px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mv-panel-head {
+    margin-bottom: 14px;
+  }
+
+  .mv-panel-title {
+    font-size: 22px;
+    line-height: 1.26;
+  }
+
+  .mv-panel-title-en {
+    margin-bottom: 12px;
+  }
+
+  /* 检索图标给到 32px 的可点面积（24px 在手指上太小） */
+  .mv-link {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mv-link svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .mv-sec p {
+    font-size: 13.5px;
+    line-height: 1.92;
+  }
+
+  .mv-panel-close {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* ---- 顶栏：只留返回 + 当前学科（右端计数挪进身份块了） ---- */
+  .mv-topbar {
+    top: 12px;
+    left: 16px;
+    right: 16px;
+    padding-bottom: 10px;
+    align-items: center;
+  }
+
+  /* 手机上顶栏只留返回键：学科名在下方身份块里，紧挨着再写一遍是重复 */
+  .mv-crumb-link,
+  .mv-crumb-sep,
+  .mv-crumb-current,
+  .mv-rec,
+  .mv-count,
+  .mv-hud,
+  .mv-ghost,
+  .mv-hint {
+    display: none;
+  }
+
+  .mv-crumb {
+    gap: 8px;
+  }
+
+  .mv-brand-logo-link {
+    padding-right: 9px;
+  }
+
+  .mv-brand-logo-link img {
+    width: 84px;
+  }
+
+  .mv-copyright {
+    right: 16px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+  }
+
+  /* 28px 的玻璃圆点换成 34px 的方块，手指够得着 */
+  .mv-crumb-back {
+    width: 34px;
+    height: 34px;
+    border-radius: 2px;
+  }
+
+  .mv-crumb-current {
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 62vw;
+  }
+
+  /* ---- 地形：手机上直接不画 ----
+     窄屏只剩「身份块 → 分类条 → 列表」三行，可用的空白只有 200px 高；
+     线框山脊怎么摆都会压在分类条或列表标题上（实测：山体的亮面正好
+     盖住第 3 颗分类的标签和「01 / 08」读数）。手机上少一层画布，
+     也少一条 rAF —— 球体自转已经足够表达"活着"。 */
+  .mv .mindscene {
+    display: none;
+  }
+}
+
+/* ============================================================
+   矮屏（横屏手机 / 小窗）：同一套纵向流，把头部压薄
+   ============================================================ */
+@media (max-width: 1000px) and (max-height: 519px) {
+  .mv-mb {
+    padding-top: 50px;
+  }
+
+  .mv-mb-hero {
+    gap: 12px;
+    padding: 0 18px 8px;
+  }
+
+  .mv-mb-orb {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mv-mb-orb .mv-core-orb {
+    left: 3px;
+    top: 3px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .mv-mb-name {
+    font-size: 18px;
+  }
+
+  /* 横屏只剩 390px 高：英文名让位给列表（详情页里还能看到它） */
+  .mv-mb-id .mv-core-en {
+    display: none;
+  }
+
+  /* 横屏的详情是全宽的：正文必须限宽，否则一行能排到 100 多个字。
+     用左右 padding 撑出居中栏（滚动区仍是整宽，自绘滚动条贴边） */
+  .mv-panel-scroll {
+    padding-left: max(22px, calc((100% - 680px) / 2));
+    padding-right: max(22px, calc((100% - 680px) / 2));
+  }
+
+  .mv-mb-cats {
+    padding-bottom: 8px;
+  }
+
+  .mv-mb-cat {
+    height: 30px;
+  }
+
+  .mv-mb-head {
+    padding-bottom: 6px;
+  }
+
+  .mv-mb-leaf {
+    padding: 9px 6px 10px 0;
+  }
+
+  /* 横屏手机同样不画地形（见上） */
+  .mv .mindscene {
+    display: none;
+  }
+}

@@ -1,0 +1,39 @@
+/* 全局样式 —— 只保留两件事：字体令牌 + 页面底色。
+   旧版的卡面金属 / 镭射箔 / 面板牌 / 亮暗主题令牌全部随卡面组件一起下线：
+   当前三个视图（轮盘、脑图、博物馆）都没有任何选择器引用它们，
+   留着只会让人以为还存在一套可切换的亮色皮肤。 */
+
+:root {
+  --paper: #f4f3f1;
+  --ink: #14120f;
+  --ink-2: #6f6a63;
+  --ink-3: #a09a91;
+
+  /* 标题用中等偏粗无衬线（Noto Sans SC 600 → 系统 PingFang/HarmonyOS 兜底） */
+  --font-ui: 'Inter', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  --font-display: 'Inter', 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', system-ui, sans-serif;
+
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* 三个视图都是单屏满幅布局，滚动交给视图内部的容器 */
+  overflow: hidden;
+}
+
+::selection {
+  background: rgba(20, 18, 15, 0.12);
+}

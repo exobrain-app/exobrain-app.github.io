@@ -1,0 +1,17 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 构建产物
+dist/
+*.tsbuildinfo
+.vite/
+
+# 本地工具与历史存档（与站点运行无关，不进仓库）
+.workbuddy/
+_archive/
+mockups/
+
+# 系统
+.DS_Store
+Thumbs.db

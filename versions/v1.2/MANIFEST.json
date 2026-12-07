@@ -1,0 +1,250 @@
+{
+  "version": "v1.2",
+  "dir": ".",
+  "snapshotAt": "2026-12-07T15:02:27.329Z",
+  "project": "exobrain",
+  "packageVersion": "0.1.0",
+  "toolchain": {
+    "node": "v22.23.4",
+    "packageManager": "pnpm"
+  },
+  "excludes": [
+    "node_modules",
+    "dist",
+    ".vite",
+    ".pnpm-store",
+    ".git",
+    "MANIFEST.json",
+    ".DS_Store",
+    "tsconfig.tsbuildinfo"
+  ],
+  "stats": {
+    "files": 37,
+    "bytes": 3563506,
+    "byExt": {
+      ".md": {
+        "files": 1,
+        "bytes": 3833
+      },
+      ".html": {
+        "files": 1,
+        "bytes": 854
+      },
+      ".json": {
+        "files": 3,
+        "bytes": 2805373
+      },
+      ".yaml": {
+        "files": 2,
+        "bytes": 37359
+      },
+      ".png": {
+        "files": 2,
+        "bytes": 314665
+      },
+      ".jpg": {
+        "files": 1,
+        "bytes": 156225
+      },
+      ".tsx": {
+        "files": 10,
+        "bytes": 92616
+      },
+      ".css": {
+        "files": 8,
+        "bytes": 119492
+      },
+      ".ts": {
+        "files": 9,
+        "bytes": 33089
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3833,
+      "sha256": "5fc952f0bc571a4862041dc64d62a93a8453e9b987bc7f11a7c72d38d08882cc"
+    },
+    {
+      "path": "index.html",
+      "bytes": 854,
+      "sha256": "0623ee822a852f023614a25fa0ead90f779f91d36a3255000d7a2d18581d3ffa"
+    },
+    {
+      "path": "package.json",
+      "bytes": 509,
+      "sha256": "fb8d1710ae261a3240ffc86547fa18f856c28427dd49e208c055cc60280cae09"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "bytes": 37330,
+      "sha256": "e26e0915851a0d4d56a3ab4d3a868ace84f9aa91fd208b0c754a19f671a839f9"
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "bytes": 29,
+      "sha256": "ac02d96368617c760f093cfe61fdec64b6244007ab3553e0d6621f706f54a353"
+    },
+    {
+      "path": "public/exoBrain_logo.png",
+      "bytes": 308161,
+      "sha256": "a3a854dec952093e06013dc648a57cef1681ba01e363c7bcaaf18e59926a917b"
+    },
+    {
+      "path": "public/favicon.png",
+      "bytes": 6504,
+      "sha256": "800be761f7ec79d29a2b776e7956d1cdf3b915754fb4fb492b103ecb56af2081"
+    },
+    {
+      "path": "public/moon.jpg",
+      "bytes": 156225,
+      "sha256": "715a630f1920e561d121354b4109cce702ff08f79f7e34a16323b6b7598fb333"
+    },
+    {
+      "path": "src/components/CardPanel.tsx",
+      "bytes": 9187,
+      "sha256": "f1e04847a6ce7fe895aaace9f790465fc1fc9e44487a573cc82fb4bd4875ac57"
+    },
+    {
+      "path": "src/components/CoreOrb.tsx",
+      "bytes": 7283,
+      "sha256": "fa4900a5918eaf5bd5fd3e905d39c92022f5299ce3c648d4894b155560a85863"
+    },
+    {
+      "path": "src/components/MindScene.css",
+      "bytes": 3055,
+      "sha256": "a610b171ed6e0e6b9d1f46e5b24f56f5ef792694923667cce97f399e695f856a"
+    },
+    {
+      "path": "src/components/MindScene.tsx",
+      "bytes": 12317,
+      "sha256": "8ebf7a090786045424b7853d9451318e0038762f68119ab4bd5fa9eb48374729"
+    },
+    {
+      "path": "src/components/MoonArt.tsx",
+      "bytes": 1367,
+      "sha256": "5c2969d811410c8fb8f831e55abcaf3c5089075033e31f086151de1fb5957e02"
+    },
+    {
+      "path": "src/components/NavFx.css",
+      "bytes": 3604,
+      "sha256": "c5ecacc092845dd3bdef71d0f92f6f2821f2581dc1d2ca8b1a520228fdedc77e"
+    },
+    {
+      "path": "src/components/NavFx.tsx",
+      "bytes": 1786,
+      "sha256": "ba0cfc2cd38b2725eb92d6f60460dcc33f6d6b92b180fe7eadac0f2a20f8bd3a"
+    },
+    {
+      "path": "src/data/cards.json",
+      "bytes": 2804267,
+      "sha256": "ba4625dbc288826f21f64643f029258115f40adc727f9cfeac60ed1115e4da11"
+    },
+    {
+      "path": "src/data/disciplines.ts",
+      "bytes": 3819,
+      "sha256": "624c097feb36aa2471e2c90acba38130e71d64ca1b8916c449982e0f91cd9a9c"
+    },
+    {
+      "path": "src/data/groups.ts",
+      "bytes": 2900,
+      "sha256": "b81f71f65cd6bb582e51be6f4aca13bf851f80b132de260bb34f0b6afae46ce8"
+    },
+    {
+      "path": "src/data/index.ts",
+      "bytes": 2622,
+      "sha256": "317f1f8dfb887dfc7fbc8796fb7c5ecb9d029c8d8d25ae510c4827a8203af2b1"
+    },
+    {
+      "path": "src/index.css",
+      "bytes": 1158,
+      "sha256": "7e89aacc4484fd85f2ded8b796fd8ad52b4e04b7dc9ea6a0970ba1d515990d1f"
+    },
+    {
+      "path": "src/lib/models3d.ts",
+      "bytes": 6738,
+      "sha256": "b1fa1f81a71567fe4d6d2288e70d3029ca4232df3680760a9e2c1f50a832e97a"
+    },
+    {
+      "path": "src/lib/navFx.ts",
+      "bytes": 4965,
+      "sha256": "7dd50103c0455f569dd2f343b2974586221fd478440fc8c789947700638d82fe"
+    },
+    {
+      "path": "src/lib/searchEngines.tsx",
+      "bytes": 3984,
+      "sha256": "ee8bbfac8fb8c89cb904f800635e22caabfcf0a0e38d4c96de318ea542449543"
+    },
+    {
+      "path": "src/lib/useElementSize.ts",
+      "bytes": 1130,
+      "sha256": "14d3a0e48cc10b8c403dd005ede896d8c5887fa32ab5b7bebc5ffd9af8f76e75"
+    },
+    {
+      "path": "src/lib/useSlotWheel.ts",
+      "bytes": 8574,
+      "sha256": "40c4c63328dcc0edbb22c6f919d267610815b5c1a63f5d8ce2c3633a4d17eb96"
+    },
+    {
+      "path": "src/main.tsx",
+      "bytes": 1231,
+      "sha256": "e924a6ea793ec7526ab8d2475d1a3f8b0bd928900578b175a17b723c41db1451"
+    },
+    {
+      "path": "src/styles/glass.css",
+      "bytes": 2404,
+      "sha256": "4d3624922dccd4719d0e86535a70b6956be774b559911eae4f79065583c3861b"
+    },
+    {
+      "path": "src/styles/mono.css",
+      "bytes": 2121,
+      "sha256": "6dae10f484c84ddd8435cf695da3a28180143d98b5af7604d61353f7efe1a998"
+    },
+    {
+      "path": "src/types.ts",
+      "bytes": 1632,
+      "sha256": "20e50ac0e7aadffb5267e1c8aa07e9054b0bf994c12196a65d75e3877d8d7b7d"
+    },
+    {
+      "path": "src/views/HomeView.css",
+      "bytes": 22936,
+      "sha256": "39be2e55d3300cf8315bc6d274d1580dabc4449d81b6dfefe470c8feb9588d8b"
+    },
+    {
+      "path": "src/views/HomeView.tsx",
+      "bytes": 11410,
+      "sha256": "a253e619b4df8e22f8e912c58ac422c6742b1b8356bafa2c9b041b412ab8a776"
+    },
+    {
+      "path": "src/views/MindView.css",
+      "bytes": 64528,
+      "sha256": "6f98f22ad394d65b9c051508ae7e650325741134cf5b94c6f4ce9fd6aadd80a3"
+    },
+    {
+      "path": "src/views/MindView.tsx",
+      "bytes": 33257,
+      "sha256": "15363da721987b27f658cd76d3061aa771d13f5c73a7c71133cb28ef6e37b673"
+    },
+    {
+      "path": "src/views/Museum.css",
+      "bytes": 19686,
+      "sha256": "de971d2ad230e35098885708488c31631b8810c5eb5f8a6e7c1da366f87a8cdd"
+    },
+    {
+      "path": "src/views/Museum.tsx",
+      "bytes": 10794,
+      "sha256": "9f238c5d39cc73b952462e05ff04e7ecaa27b29cef488e7e7f0e4e7a4a67a8b4"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 597,
+      "sha256": "a2a84df735c4508142aeab75d3efdabf571cd242509aff4530937b0012bcd1ae"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 709,
+      "sha256": "e714117c44adcde7e9b4e1280445ce4f01cce623c3929ea205aaa32af5b5dfce"
+    }
+  ]
+}

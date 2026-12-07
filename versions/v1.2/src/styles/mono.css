@@ -1,0 +1,49 @@
+/* ============================================================
+   mono.css —— 次级页面皮肤（素色 + 直角）
+   ------------------------------------------------------------
+   与初始页 `/` 共用一套视觉语言：近黑底 + 极淡经纬网格 + 等宽
+   小字 HUD。色相保留学科色（`--mv-hue` / `--hue`），纯度压到低区间。
+
+   本文件只保留**仍被视图引用**的令牌：
+   `.mono` 挂在 MindView / Museum 的根节点上，`color-scheme: dark`
+   决定这两个页面里原生滚动条与输入控件的表现；`--ink-2 / --ink-3`
+   是面板正文与标签的墨色阶。旧版的纸墨、拉丝金属、镭射箔、编号牌、
+   亮暗主题镜像块已随档案视图 / 瀑布流下线一并移除 ——
+   它们没有消费者，留着只会让人以为还有第二套皮肤。
+   ============================================================ */
+
+.mono {
+  /* 纸 / 墨：暖近黑，和初始页 #08090a 同一支 */
+  --ink-2: rgba(239, 234, 225, 0.72);
+  --ink-3: rgba(239, 234, 225, 0.54);
+
+  /* 发丝线：面板分隔与图标按钮描边 */
+  --gx-line: rgba(255, 255, 255, 0.14);
+  --gx-line-strong: rgba(255, 255, 255, 0.3);
+
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------
+   HUD 四角：照搬初始页 `.hv-plate::before/::after` 的对角取景框
+   ------------------------------------------------------------
+   IT-013：原来四角各一条 11px 的素色角线，压在乳白玻璃上很碎；
+   初始页的底板只用**两个**角（左上 + 右下）、12px、白 55%、紧贴描边。 */
+.mono-corners {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.mono-corners i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.mono-corners i:nth-child(1) { top: 0; left: 0; border-right-width: 0; border-bottom-width: 0; }
+.mono-corners i:nth-child(2) { display: none; }
+.mono-corners i:nth-child(3) { display: none; }
+.mono-corners i:nth-child(4) { right: 0; bottom: 0; border-left-width: 0; border-top-width: 0; }

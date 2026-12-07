@@ -1,0 +1,855 @@
+/* 初始页：黑白 / 月球档案（参考图「MOON · LUNAR AGE」的视觉语言）
+ *
+ * 只有视觉层变了：几何、布局、滚轮与点击行为全部沿用上一版。
+ * 语言提取：
+ *   1) 近黑底 + 极淡的经纬网格 + 胶片颗粒（不是渐变光晕）
+ *   2) 全单色（白/灰），没有彩度；靠明度差建立层次
+ *   3) 巨型无衬线标题 + 等宽小字标签（数字与单位一律 JetBrains Mono）
+ *   4) 右侧一颗局部月面：左上受光、右下入暗，越出视口裁切
+ *   5) HUD 装饰：角括号、准星、轨道虚线、+ / − 刻度
+ */
+
+.hv {
+  --hb-ink: #f4f5f3;
+  --hb-ink-2: #8e9391;
+  --hb-ink-3: #5d6260;
+  --hb-line: rgba(255, 255, 255, 0.075);
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  background:
+    radial-gradient(120% 90% at 96% 88%, rgba(196, 205, 210, 0.1), transparent 56%),
+    radial-gradient(90% 70% at 12% 0%, rgba(255, 255, 255, 0.035), transparent 60%),
+    linear-gradient(178deg, #0b0c0e 0%, #080909 52%, #050606 100%);
+  color: var(--hb-ink);
+  font-family: var(--font-ui);
+  user-select: none;
+}
+
+/* 坐标网格：竖线 8 列 + 两条横线（参考图里那层极淡的测绘图网格） */
+.hv-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, var(--hb-line) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size:
+    12.5% 100%,
+    25% 100%,
+    100% 41.6%;
+  background-position:
+    0 0,
+    0 0,
+    0 0;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.55) 62%, rgba(0, 0, 0, 0.9));
+}
+
+/* 胶片颗粒：一层细砂 + 一层粗砂，压住大块黑的塑料感 */
+.hv::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0.62;
+  mix-blend-mode: screen;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.16' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23m)' opacity='0.08'/%3E%3C/svg%3E");
+}
+
+/* 暗角：把注意力收到轮盘与月面之间 */
+.hv::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    radial-gradient(78% 76% at 46% 50%, transparent 40%, rgba(0, 0, 0, 0.42) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, transparent 22%, transparent 78%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* ---- 右侧局部月球 ---- */
+
+/* 与左侧轮盘呼应：月面圆心钉在「焦点轴」上 —— 即选中词条的光学中线
+   （HomeView.tsx 里 fy = 52vh 是词条盒顶，词条盒高 62px，光学中线因此落在 55vh）。
+   直径 86vh → 上缘 12vh、下缘 98vh；右侧 -19vw 让圆盘自然越出视口。 */
+.hv-moon {
+  position: absolute;
+  right: -19vw;
+  bottom: 2vh;
+  width: 86vh;
+  aspect-ratio: 1 / 1;
+  z-index: 0;
+  pointer-events: none;
+  /* screen：黑底自动"隐形"，月面从夜色里浮出来（不留矩形边） */
+  mix-blend-mode: screen;
+  opacity: 1;
+  animation: hv-moon-in 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hv-moon-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.06) brightness(1.14);
+  user-select: none;
+}
+
+/* 测绘线：压在照片上的一层极细准线（不吃到照片本身的对比度） */
+.hv-moon-hud {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+@keyframes hv-moon-in {
+  from {
+    opacity: 0;
+    transform: translate3d(3%, 2.5%, 0) scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- HUD 装饰层 ---- */
+
+.hv-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.42);
+  text-transform: uppercase;
+}
+
+/* 角括号：参考图月面上方那对取景框 */
+.hv-bracket {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.hv-bracket-tl {
+  left: 32px;
+  top: 38%;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.hv-bracket-tr {
+  right: 32px;
+  top: 38%;
+  border-left: 0;
+  border-bottom: 0;
+}
+
+.hv-hud-tag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.hv-hud-tag i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+  animation: hv-blink 2.6s ease-in-out infinite;
+}
+
+@keyframes hv-blink {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.18; }
+}
+
+.hv-hud-orbit {
+  /* 钉在月面上缘之上：12vh 是 .hv-moon 顶边（100vh − 2vh − 86vh），
+     这样换视口高度也不会和右栏小字打架 */
+  left: 87%;
+  top: calc(12vh - 22px);
+  transform: translateX(-50%);
+}
+
+.hv-hud-selene {
+  right: 44px;
+  bottom: 92px;
+  text-align: right;
+  display: block;
+  line-height: 1.9;
+  color: rgba(255, 255, 255, 0.74);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9), 0 0 18px rgba(0, 0, 0, 0.7);
+}
+
+/* 这行读数正好压在月面亮缘上（实测最坏 4.19:1），垫一小团看不见的暗晕兜底 */
+.hv-hud-selene::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -24px -28px -18px -44px;
+  background: radial-gradient(76% 78% at 58% 52%, rgba(4, 5, 6, 0.72), rgba(4, 5, 6, 0.26) 62%, transparent 86%);
+  filter: blur(14px);
+}
+
+/* 月面边缘的 + / − 刻度 */
+.hv-hud-scale {
+  position: absolute;
+  right: 34px;
+  top: 62%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 15px;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+/* ---- 页脚版权 ----
+   不挂在 .hv-hud 里：手机档会把整层 HUD 隐藏，落款必须一直可见。
+   放在右下角而不是左下：左下是信息卡/轮盘的视觉重心，右下在宽屏是月面暗部、
+   在窄屏是信息卡下方的一条窄边，都能避开内容。 */
+.hv-copyright {
+  position: absolute;
+  right: 32px;
+  bottom: 20px;
+  z-index: 5;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  /* 右下在宽屏正好是月面亮缘、窄屏是月亮的一角：纯淡字会被纹理吞掉。
+     提一档亮度 + 双层暗晕，只在字周围压出一块可读区，不铺整条底栏。 */
+  color: rgba(255, 255, 255, 0.5);
+  text-shadow: 0 1px 9px rgba(4, 5, 6, 0.96), 0 0 18px rgba(4, 5, 6, 0.8);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ---- 顶栏 ---- */
+
+.hv-topbar {
+  position: absolute;
+  top: 24px;
+  left: 32px;
+  right: 32px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.hv-topbar > * {
+  pointer-events: auto;
+}
+
+.hv-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+/* 网站 logo：透明底白色圆体字。原图四周留白已裁掉（1758×261），
+   按 6.7:1 缩到 148×22 与原来的文字品牌同一视觉重量；
+   drop-shadow 代替 text-shadow —— 图片没有文字盒，发光要跟着像素轮廓走。 */
+.hv-brand-logo {
+  display: block;
+  width: 148px;
+  height: auto;
+  filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.24));
+}
+
+.hv-brand-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--hb-ink-3);
+  letter-spacing: 0.16em;
+}
+
+/* ---- 左侧轮盘舞台 ---- */
+
+.hv-stage {
+  position: relative;
+  width: 58%;
+  height: 100%;
+  z-index: 1;
+}
+
+.hv-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 0;
+  border: 0;
+  background: none;
+  color: rgba(244, 245, 243, 0.72);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  will-change: transform, opacity;
+  transition: color 0.25s ease;
+}
+
+.hv-item:hover {
+  color: #fff;
+}
+
+.hv-item.is-active {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff;
+  /* 参考图里巨型标题边缘的“漏光”：柔光 + 紧贴字形的一圈近白晕 */
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, 0.55),
+    0 0 28px rgba(255, 255, 255, 0.3),
+    0 0 68px rgba(210, 228, 236, 0.18);
+}
+
+/* 选中学科前的指示符：三角，尖端指向学科名（单色版，靠自发光区分） */
+.hv-item-dot {
+  width: 10px;
+  height: 13px;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.75));
+}
+
+/* ---- 起始标示（IT-044）----
+   轮盘是循环的：滚一圈会回到第 01 条，可用户没法从画面上分辨「头」在哪。
+   三角回答的是「我现在停在这」，方框回答的是「序列从这里开始」——两个问题，两个记号。
+   8px 空心方框 + 1.5px 芯：纯空心框在整页视角下只是一个「白噪点」，
+   加个芯才读得成「标记桩」——形状与三角/圆点都不同，扫一眼就能定位。 */
+.hv-item.is-origin::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-sizing: border-box;
+  /* 10% 白底 + 1.2px 芯：纯描边在整页视角下只是一个「白噪点」，
+     有底有芯才读得成「标记桩」。10% 是上限 —— 再高就是一块实心白，会和三角抢。 */
+  background-color: rgba(255, 255, 255, 0.1);
+  background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.92) 0 1.2px, transparent 1.6px);
+  pointer-events: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+/* 停在起点上时补一圈极淡的外晕：确认「这是头」，但仍是描边，不是发光体 */
+.hv-item.is-origin.is-active::before {
+  border-color: rgba(255, 255, 255, 1);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.38);
+}
+
+.hv-item-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.45);
+  letter-spacing: 0.12em;
+}
+
+/* 焦点参考线：穿过焦点词条的微弱横线（吸附位置的静态锚点） */
+.hv-focus-line {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 22%, transparent 62%);
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+/* ---- 右侧信息栏 ---- */
+
+.hv-panel {
+  position: relative;
+  z-index: 3;
+  width: 42%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding-right: 7vw;
+  /* 内容整体压到 55vh 中线上：与左侧选中词条的光学中线、月面圆心同一条水平轴。
+     （flex 居中时中线 = (padding-top + 100vh)/2，取 10vh 得 55vh） */
+  padding-top: 10vh;
+}
+
+/* 毛玻璃底板（IT-008）：月面移到与轮盘同一焦点轴后，标题与简介直接压在
+   月面最亮的左缘上 —— 实测正文区最坏对比度只有 3.33:1（要求 ≥4.5）。
+   所以补一块真正的毛玻璃：backdrop 先糊（blur 34px）再压暗（brightness .6），
+   月面只留一层"雾里的亮"，白字重新拉开到 9:1 以上。
+   版式不动：margin-left 用负值抵消 padding，文字左缘仍在原来的 58vw。 */
+.hv-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: fit-content;
+  min-width: 402px;
+  margin-left: -34px;
+  padding: 30px 34px 34px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 2px;
+  background:
+    /* 左上角的斜向反光：径向而不是线性，避免在板面上留一条斜直线 */
+    radial-gradient(120% 90% at 6% -18%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(10, 11, 12, 0.3), rgba(5, 6, 7, 0.44));
+  backdrop-filter: blur(40px) brightness(0.78) saturate(45%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 0 60px -30px rgba(255, 255, 255, 0.1),
+    0 46px 96px -52px rgba(0, 0, 0, 0.95);
+  animation: hv-panel-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 玻璃四角的小刻度：让这块板读作"仪表玻璃"而不是一张卡片 */
+.hv-plate::before,
+.hv-plate::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  pointer-events: none;
+}
+
+.hv-plate::before {
+  left: -1px;
+  top: -1px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.hv-plate::after {
+  right: -1px;
+  bottom: -1px;
+  border-left: 0;
+  border-top: 0;
+}
+
+@keyframes hv-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 面板顶部的一行等宽元信息（编号 / 档案 / 单位） */
+.hv-panel-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 40ch;
+  margin-bottom: 26px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  /* 10px 等宽小字：0.42 的灰在月面透光后只有 3.8:1，抬到 0.56 才过 AA（5.6:1） */
+  color: rgba(255, 255, 255, 0.56);
+  text-transform: uppercase;
+}
+
+.hv-panel-meta b {
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.hv-panel-meta i {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.22), transparent);
+}
+
+/* 学科名下的两排字段：上=卡片数（主数据），下=英文名（辅助标注）。
+   左缘一根 1px 竖线把两行读成一组，而不是两段散落的文字。 */
+.hv-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0 0 26px;
+  padding-left: 14px;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.hv-fields p {
+  margin: 0;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+
+.hv-fields-count {
+  font-size: 12.5px;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.hv-fields-en {
+  font-size: 10.5px;
+  letter-spacing: 0.28em;
+  color: rgba(255, 255, 255, 0.54);
+}
+
+.hv-panel-name {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(52px, 5.4vw, 86px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #fff;
+  /* 长学科名（孙子兵法与36计、麦肯锡战略思维）必然折行：
+     交给 balance 均分，否则末行会甩出一个孤字（「计」单独一行） */
+  text-wrap: balance;
+  text-shadow:
+    0 2px 40px rgba(0, 0, 0, 0.55),
+    0 0 60px rgba(255, 255, 255, 0.12);
+}
+
+.hv-panel-intro {
+  margin: 0 0 32px;
+  max-width: 27ch;
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: rgba(243, 245, 244, 0.86);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 22px rgba(0, 0, 0, 0.7);
+}
+
+/* 进入按钮：HUD 描边框，hover 反白（不用圆胶囊，避免和月面的圆冲突） */
+.hv-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 26px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 2px;
+  background: rgba(8, 9, 10, 0.42);
+  backdrop-filter: blur(14px) saturate(120%);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 40px -22px rgba(0, 0, 0, 0.9);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.24s ease,
+    color 0.24s ease,
+    border-color 0.24s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hv-enter:hover {
+  background: #f4f5f3;
+  border-color: #f4f5f3;
+  color: #08090a;
+  transform: translateY(-2px);
+}
+
+.hv-enter:active {
+  transform: translateY(0);
+}
+
+.hv-enter svg {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hv-enter:hover svg {
+  transform: translateX(4px);
+}
+
+.hv-hint {
+  position: absolute;
+  bottom: 26px;
+  left: 32px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.hv-hint::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* ---- 窄屏：轮盘上置、信息栏下移 ---- */
+
+@media (max-width: 920px) {
+  .hv {
+    flex-direction: column;
+  }
+
+  .hv-stage {
+    width: 100%;
+    height: 52%;
+  }
+
+  .hv-panel {
+    width: 100%;
+    height: 48%;
+    padding: 0 32px;
+    justify-content: flex-start;
+  }
+
+  /* 窄屏：底板跟内容走（铺满会留一大片空黑），负外边距撤回，否则顶出屏幕左边 */
+  .hv-plate {
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 24px 26px 28px;
+  }
+
+  .hv-panel-name {
+    font-size: clamp(36px, 9vw, 52px);
+  }
+
+  /* 窄屏是上下布局，没有可对齐的水平轴，让月面居中到下半屏的信息区 */
+  .hv-moon {
+    right: -34vw;
+    bottom: -8vh;
+    width: 76vh;
+    opacity: 0.9;
+  }
+
+  .hv-hint,
+  .hv-hud-selene,
+  .hv-hud-orbit,
+  .hv-bracket {
+    display: none;
+  }
+}
+
+/* 起跳离场：整页压暗，把注意力交给同时扩张的转场遮罩。
+   刻意不用 opacity / scale —— 整页半透明会露出 body 的亮色底（闪白），
+   缩放会在四角露出白边；这两个都会在转场开头穿帮。 */
+.hv.is-leaving {
+  pointer-events: none;
+}
+
+/* 用独立元素而不是 ::after —— ::after 在本页已经被「暗角」占用了 */
+.hv-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: rgba(4, 5, 6, 0.62);
+  animation: hv-dim 260ms ease-out forwards;
+}
+
+@keyframes hv-dim {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ============================================================
+   IT-040 平板竖屏（768~919）：上下叠，但信息卡要长成「宽卡」
+   ------------------------------------------------------------
+   ≤920 那档把轮盘压到 52%、信息栏 48%，底板是 fit-content ——
+   820 宽时它只有 290px，缩在中间像一张手机卡；而月面被 76vh 撑到 900px，
+   把整个下半屏吞掉。这一档单独给底板定宽、把月面改成按宽度取径。
+   ============================================================ */
+@media (min-width: 768px) and (max-width: 919px) {
+  .hv-plate {
+    width: min(540px, 88vw);
+    margin: 0 auto;
+    padding: 26px 30px 30px;
+  }
+
+  .hv-panel-name {
+    font-size: clamp(40px, 5.2vw, 58px);
+  }
+
+  .hv-panel-intro {
+    max-width: 36ch;
+  }
+
+  /* 竖屏是上下布局，右侧没有"月面边缘"可对齐 —— 那组刻度只会浮在空黑里 */
+  .hv-hud-scale {
+    display: none;
+  }
+
+  /* 月面跟着**宽度**走：竖屏时 76vh 会大到 900px，直接把信息卡埋了 */
+  .hv-moon {
+    right: -30vw;
+    bottom: -10vh;
+    width: 66vw;
+    opacity: 0.62;
+  }
+}
+
+/* ============================================================
+   IT-040 手机：轮盘 56% / 信息栏 44%
+   ------------------------------------------------------------
+   ≤920 那档是给平板竖屏的「上下布局」，但行距仍是按 0.068h 算的，
+   375px 宽时 ±6 格会垂出轮盘区。这里把舞台收到 56%，行距由 JS 按
+   9.2 格摊满（GAP = h/9.2），触屏可以上下拖 —— 拖完松手自动吸附。
+   ============================================================ */
+@media (max-width: 767px) {
+  .hv {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .hv-stage {
+    width: 100%;
+    height: 56%;
+    /* 纵向拖拽交给轮盘：不设 none 的话，浏览器会把 pointermove 吞成页面平移 */
+    touch-action: none;
+  }
+
+  /* 信息栏垂直居中：底板高度由内容决定（约 250px），
+     留 44% 的高度刚好上下各 30px 余量，比「顶到上面、下面空一大块」稳 */
+  .hv-panel {
+    width: 100%;
+    height: 44%;
+    padding: 0 18px;
+    justify-content: center;
+  }
+
+  .hv-plate {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    padding: 16px 18px 20px;
+    /* 手机上底板不需要 40px 的模糊半径：范围小、糊不透反而更灰 */
+    backdrop-filter: blur(26px) brightness(0.8) saturate(45%);
+    -webkit-backdrop-filter: blur(26px) brightness(0.8) saturate(45%);
+  }
+
+  .hv-panel-meta {
+    margin-bottom: 14px;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+  }
+
+  .hv-panel-name {
+    font-size: clamp(30px, 8.4vw, 44px);
+    margin-bottom: 10px;
+  }
+
+  .hv-fields {
+    gap: 4px;
+    margin-bottom: 12px;
+    padding-left: 11px;
+  }
+
+  .hv-fields-count {
+    font-size: 11px;
+  }
+
+  .hv-fields-en {
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+  }
+
+  /* 简介收到 2 行：手机上它只是「这篇档案讲什么」的提示，
+     完整阅读在详情页里；给按钮留出拇指区的空间更重要 */
+  .hv-panel-intro {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    max-width: none;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  .hv-enter {
+    width: 100%;
+    justify-content: center;
+    padding: 12px 18px;
+    font-size: 11px;
+  }
+
+  .hv-topbar {
+    top: 14px;
+    left: 18px;
+    right: 18px;
+    padding-bottom: 10px;
+  }
+
+  .hv-brand-logo {
+    width: 118px;
+  }
+
+  .hv-brand-meta {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+  }
+
+  /* 手机上月面只留右下角一小片：
+     原来 64vh 的圆盘几乎整张压在信息卡下方，亮部把卡片衬成一块灰板 */
+  .hv-moon {
+    right: -58vw;
+    bottom: -26vh;
+    width: 64vh;
+    opacity: 0.4;
+  }
+
+  .hv-hint,
+  .hv-hud,
+  .hv-bracket {
+    display: none;
+  }
+
+  /* 窄屏右下正好是月亮亮面：字压在环形山纹理上再怎么加暗晕都脏。
+     左下是信息卡外的空黑，落款挪过去，桌面仍留在右下月面暗部。 */
+  .hv-copyright {
+    left: 16px;
+    right: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    font-size: 8.5px;
+    letter-spacing: 0.06em;
+  }
+}
