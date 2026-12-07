@@ -5,6 +5,25 @@
 
 当前唯一在用的版本是 `versions/v1.2`（1435 卡 / 17 学科 / 轮盘 + 脑图 + 博物馆三个视图）。
 
+**线上地址：https://exobrain01.github.io/exobrain-site/**
+
+## 部署（GitHub Pages）
+
+推 `main` 即自动构建发布，不需要本地打包：
+
+```
+push main → .github/workflows/pages.yml
+          → pnpm install + pnpm build（versions/v1.2）
+          → 上传 dist → GitHub Pages
+```
+
+- 构建环境：pnpm `11.7.0`（与本地 `node_modules/.modules.yaml` 一致）/ Node `22`
+- 站点挂在 `/<repo>/` 子路径下，所以构建时注入 `VITE_BASE=/<repo>/`；
+  `vite.config.ts` 读这个值设 `base`，源码里引用 public 资源一律走 `import.meta.env.BASE_URL`
+  （写死 `/moon.jpg` 这类绝对路径在 Pages 上必 404）
+- 路由是 `HashRouter`，深链天然不需要 404 回退页
+- 想在本地复现线上构建：`cd versions/v1.2 && VITE_BASE=/exobrain-site/ pnpm build`
+
 ```
 exoBrain/                      ← 容器根：只放版本目录 + 文档 + 工具 + 归档
 ├── package.json               容器级转发器：pnpm dev/build/preview → 版本目录
